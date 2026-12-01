@@ -1,5 +1,8 @@
 #pragma once
 #include "veyra/sink/CaptureAudioSession.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
 #include <memory>
 #include <span>
 #include <vector>
@@ -7,6 +10,9 @@
 namespace veyra::source {
 struct WasapiInputDevice {std::wstring name,id;};
 struct WasapiInputMetrics {uint64_t packets=0,retries=0,timestampErrors=0,discontinuities=0;};
+inline bool isValidWasapiQpc100ns(uint64_t qpc100ns){
+    return qpc100ns!=0&&qpc100ns<0x8000000000000000ULL;
+}
 // SILENT packets may have a null driver pointer; the preallocated zero buffer
 // preserves their actual frame count. Reject malformed/oversized packets.
 inline const void* wasapiPacketData(const void* data,size_t bytes,bool silent,std::span<const uint8_t> zeros){
@@ -17,17 +23,53 @@ inline const void* wasapiPacketData(const void* data,size_t bytes,bool silent,st
 // positions with DirectShow stream-relative PTS.
 class WasapiPacketClock {
 public:
+    enum class Input { Capture, Loopback };
     struct Stamp {double ptsMs;bool discontinuity,estimated;};
-    void reset(unsigned rate,double qpcToHostMs){rate_=rate;offset_=qpcToHostMs;have_=false;}
+    explicit WasapiPacketClock(Input input=Input::Capture):input_(input){}
+    void reset(unsigned rate,double qpcToHostMs){
+        rate_=rate;offset_=qpcToHostMs;have_=false;haveQpc_=false;stableQpcMs_=0;
+    }
     Stamp stamp(uint64_t position,uint64_t qpc100ns,unsigned frames,bool discontinuity,bool timestampError,double nowMs){
-        const bool gap=have_&&!timestampError&&position!=nextPosition_;
-        const double pts=timestampError?(have_?nextPts_:nowMs-1000.0*frames/rate_):double(qpc100ns)/10000.0+offset_;
-        const bool reset=!have_||discontinuity||gap||(have_&&pts<lastPts_);
-        lastPts_=pts;nextPts_=pts+1000.0*frames/rate_;nextPosition_=(timestampError&&have_?nextPosition_:position)+frames;have_=true;
-        return {pts,reset,timestampError};
+        const double blockMs=1000.0*frames/rate_;
+        const double qpcPts=double(qpc100ns)/10000.0+offset_;
+        const bool qpcInRange=!timestampError&&isValidWasapiQpc100ns(qpc100ns)&&std::isfinite(qpcPts)&&qpcPts<=nowMs+2.0&&nowMs-qpcPts<=60000.0;
+        const bool effectiveError=timestampError||!qpcInRange;
+        const bool gap=have_&&!effectiveError&&position!=nextPosition_;
+        double pts=effectiveError?(have_?nextPts_:nowMs-blockMs):qpcPts;
+        bool reset=!have_||discontinuity||gap||(!effectiveError&&have_&&pts<lastPts_);
+        bool estimated=effectiveError;
+        if(input_==Input::Capture){
+            const double extraQpcMs=qpcPts-lastQpcPts_-lastBlockMs_;
+            const bool pausedOnHost=haveQpc_&&extraQpcMs>100.0&&nowMs-lastArrivalMs_-lastBlockMs_>100.0;
+            const bool markedClockBreak=discontinuity&&stableQpcMs_>=250.0&&extraQpcMs>100.0;
+            const bool clockJump=have_&&qpcInRange&&qpcPts-nextPts_>100.0&&(markedClockBreak||pausedOnHost);
+            reset=!have_||gap||clockJump||(timestampError&&discontinuity);
+            if(have_&&!gap&&!clockJump){
+                // Contiguous hardware samples carry through UAC QPC jitter.
+                pts=nextPts_;
+                if(qpcInRange&&haveQpc_&&!discontinuity&&qpcPts>lastQpcPts_&&std::abs(extraQpcMs)<=1.0){
+                    stableQpcMs_=std::min(250.0,stableQpcMs_+lastBlockMs_);
+                    if(stableQpcMs_>=250.0){
+                        // Follow the real oscillator after a stable run. Limit
+                        // phase adjustment to 1 ms per second of PCM.
+                        const double limit=lastBlockMs_*0.001;
+                        pts+=std::clamp((qpcPts-nextPts_)*0.04,-limit,limit);
+                    }
+                }else stableQpcMs_=0;
+            }else{
+                stableQpcMs_=0;
+                if(!qpcInRange){pts=nowMs-blockMs;estimated=true;}
+            }
+            haveQpc_=qpcInRange&&!discontinuity;
+            lastQpcPts_=qpcPts;lastBlockMs_=blockMs;lastArrivalMs_=nowMs;
+        }
+        lastPts_=pts;nextPts_=pts+blockMs;nextPosition_=(effectiveError&&have_?nextPosition_:position)+frames;have_=true;
+        return {pts,reset,estimated};
     }
 private:
+    Input input_;
     unsigned rate_=48000;double offset_=0,nextPts_=0,lastPts_=0;uint64_t nextPosition_=0;bool have_=false;
+    double lastBlockMs_=0,lastQpcPts_=0,lastArrivalMs_=0,stableQpcMs_=0;bool haveQpc_=false;
 };
 class WasapiAudioInput {
 public:

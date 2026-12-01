@@ -1,5 +1,6 @@
 #include "veyra/engine/MicrophoneCapture.h"
 #include "veyra/engine/PushAudioMix.h"
+#include "veyra/source/WasapiAudioInput.h"
 
 // The audio client headers come before AudioFormat.h (ks.h), as in
 // source/WasapiAudioInput.cpp.
@@ -16,6 +17,7 @@
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
+#include <cstdlib>
 #include <cstring>
 #include <format>
 #include <mutex>
@@ -172,8 +174,10 @@ struct Hub {
                 if(FAILED(hr=capture->ReleaseBuffer(frames)))return hr;
                 lastPacket=std::chrono::steady_clock::now();
                 if(frames){
-                    int64_t at=(qpc&&!(flags&AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR))?int64_t(qpc/10)+offsetUs
-                              :haveNext?nextUs:sink::recordingClockUs()-int64_t(frames)*1000000/int64_t(rate);
+                    const int64_t nowUs=sink::recordingClockUs();
+                    const bool qpcValid=!(flags&AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR)&&source::isValidWasapiQpc100ns(qpc)&&
+                        std::abs((int64_t(qpc/10)+offsetUs)-nowUs)<=60000000LL;
+                    int64_t at=qpcValid?int64_t(qpc/10)+offsetUs:haveNext?nextUs:nowUs-int64_t(frames)*1000000/int64_t(rate);
                     nextUs=at+int64_t(frames)*1000000/int64_t(rate);haveNext=true;
                     if(swr){
                         // Output starts with what the resampler still held from earlier input.

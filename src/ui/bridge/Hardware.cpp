@@ -291,10 +291,11 @@ QVariantList QmlPlayerBridge::srBackendChoices() const {
     // RTX Video SR families take string ids (srAlgorithmOf); the tier is chosen
     // separately. Availability follows each family's runtime.
     struct Entry { QString id; int capability; QString label; };
-    for (const auto& entry : std::initializer_list<Entry>{{"0", 0, "DLSS SR"}, {"rtx", 4, tr("RTX 视频超分 · 标准")},
+    const Entry entries[] = {{"0", 0, "DLSS SR"}, {"rtx", 4, tr("RTX 视频超分 · 标准")},
             {"rtx-hb", 16, tr("RTX 视频超分 · 高码率")}, {"rtx-st", 21, tr("RTX 视频超分 · 流媒体")},
             {"5", 5, effectGpu().vendor == 0x1002 ? tr("FSR 3.1 / 4 · 自动兼容") : QString("FSR 3.1")},
-            {"6", 6, QStringLiteral("NVIDIA Image Scaling (NIS)")}}) {
+            {"6", 6, QStringLiteral("NVIDIA Image Scaling (NIS)")}};
+    for (const auto& entry : entries) {
         const auto cap = caps.value("sr" + QString::number(entry.capability)).toMap();
         choices << QVariantMap{{"id", entry.id}, {"label", entry.label}, {"disabled", !cap.value("available").toBool()}, {"note", cap.value("reason")}};
     }

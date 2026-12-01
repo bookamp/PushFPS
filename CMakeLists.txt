@@ -223,7 +223,7 @@ add_library(veyra_ngx STATIC
   src/ngx/NvapiArchSpoof.cpp
   src/ngx/DlssgTransfusion.cpp
 )
-  set_source_files_properties(src/ngx/compat/hde/hde64.c PROPERTIES LANGUAGE CXX)
+  set_source_files_properties(src/ngx/compat/hde/hde64.c PROPERTIES LANGUAGE CXX COMPILE_OPTIONS "/wd4706")
   veyra_apply_warnings(veyra_ngx)
   target_compile_features(veyra_ngx PUBLIC cxx_std_20)
   target_link_libraries(veyra_ngx PUBLIC veyra_base veyra_gfx d3d11)

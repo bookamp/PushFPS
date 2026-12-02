@@ -368,6 +368,7 @@ struct CaptureCardSource::Impl:ISampleGrabberCB {
     float lastAudioGain=-1;bool audioGainSupported=false;
     ComPtr<IBaseFilter> audioSink;ComPtr<IReferenceClock> referenceClock;
     std::unique_ptr<ElgatoHdrControl> elgatoHdr;
+    Clock::time_point lastElgatoPoll{};
     std::unique_ptr<sink::CaptureAudioSession> audioSession;
     // AVerMedia cards expose no usable DirectShow audio pin: the console's
     // compressed multichannel stream only leaves the vendor's own audio graph,
@@ -1457,6 +1458,7 @@ bool CaptureCardSource::configure(const SourceOpenDesc& desc){close();error_.cle
         }
     }
     p.elgatoHdr=std::move(elgatoHdr);
+    p.lastElgatoPoll=Impl::Clock::now();
     p.magewellWanted=false;
     if(magewell::lowLatencyPreference()&&magewell::isProCaptureDevicePath(devicePath)){
         const auto& l=p.layout;
@@ -2093,6 +2095,15 @@ SourceReadStatus CaptureCardSource::readWithWait(pipeline::FramePacket& packet,c
     if(feedDecode)p.decodeWake.notify_all();
     if(expiredHardware)av_frame_free(&expiredHardware);
     if(delivered==nullptr)return SourceReadStatus::Error;
+    if(!p.compressedPath&&!p.decklink&&p.elgatoHdr){
+        if(const auto interval=p.elgatoHdr->pollIntervalMs();interval>0){
+            const auto now=Impl::Clock::now();
+            if(now-p.lastElgatoPoll>=std::chrono::milliseconds(interval)){
+                p.lastElgatoPoll=now;
+                p.elgatoHdr->poll(p.info.color);
+            }
+        }
+    }
     auto colorInfo=p.info.color;
     if(p.compressedPath){
         // Compressed video carries its own VUI metadata; the negotiated layout
@@ -2123,6 +2134,7 @@ void CaptureCardSource::close()noexcept{
     p.magewellDelivering=false;p.magewellDeferredGraph=false;
     if(p.wasapi)p.wasapi->stop();p.wasapi.reset();
     p.elgatoHdr.reset();
+    p.lastElgatoPoll={};
     if(p.vendorDelivering)p.vendorDelivering->store(false);
     if(p.vendorAudio){p.vendorAudio->stop();p.vendorAudio.reset();}p.vendorDelivering.reset();
     p.averMediaSwitch.stop();p.embeddedAudioUnavailable=false;

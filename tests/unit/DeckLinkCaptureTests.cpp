@@ -130,6 +130,14 @@ int main(){
     }
     CoInitializeEx(nullptr,COINIT_MULTITHREADED);const auto actual=devices();printf("INFO installed native devices=%zu (not hardware acceptance)\n",actual.size());
     {Capture missing;check(!missing.configure(L"decklink-native:missing-test-device",L"decklink:auto",false,30)&&!missing.error().empty(),"missing native driver/device fails explicitly without capture or null dereference");}
+    {
+        ColorDescription a,b;
+        a.pixelFormat=SourcePixelFormat::P010;a.range=ColorRange::Limited;a.matrix=YuvMatrix::BT2020NCL;
+        a.transfer=TransferFunction::PQ;a.primaries=ColorPrimaries::BT2020;b=a;
+        check(sameColor(a,b),"sameColor matches identical contracts");
+        b.fullRangeChroma=true;
+        check(!sameColor(a,b),"sameColor detects fullRangeChroma changes");
+    }
     CoUninitialize();
     return failures?1:0;
 }

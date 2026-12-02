@@ -2,6 +2,7 @@
 #include "veyra/source/ElgatoHdrControl.h"
 // Declares IKsControl with the __STREAMS__ setup BlackmagicCaptureCases.h needs for IKsPin.
 #include "veyra/source/DirectShowCaptureSetup.h"
+#include <vidcap.h>
 #include <cstring>
 #include <vector>
 
@@ -70,6 +71,34 @@ struct Elgato4kxMailbox final:IKsControl {
     }
     HRESULT STDMETHODCALLTYPE KsMethod(PKSMETHOD,ULONG,LPVOID,ULONG,ULONG*)override{return E_NOTIMPL;}
     HRESULT STDMETHODCALLTYPE KsEvent(PKSEVENT,ULONG,LPVOID,ULONG,ULONG*)override{return E_NOTIMPL;}
+};
+struct Elgato4kxFilter final:IKsControl,IKsTopologyInfo,IKsPropertySet {
+    Elgato4kxMailbox mailbox;
+    bool exposePropertySet=true;
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id,void** out)override{
+        if(!out)return E_POINTER;*out=nullptr;
+        if(id==IID_IUnknown||id==__uuidof(IKsControl))*out=static_cast<IKsControl*>(this);
+        else if(id==__uuidof(IKsTopologyInfo))*out=static_cast<IKsTopologyInfo*>(this);
+        else if(exposePropertySet&&id==__uuidof(IKsPropertySet))*out=static_cast<IKsPropertySet*>(this);
+        else return E_NOINTERFACE;
+        AddRef();return S_OK;
+    }
+    ULONG STDMETHODCALLTYPE AddRef()override{return 2;}
+    ULONG STDMETHODCALLTYPE Release()override{return 1;}
+    HRESULT STDMETHODCALLTYPE KsProperty(PKSPROPERTY p,ULONG ps,LPVOID d,ULONG s,ULONG* r)override{return mailbox.KsProperty(p,ps,d,s,r);}
+    HRESULT STDMETHODCALLTYPE KsMethod(PKSMETHOD m,ULONG ms,LPVOID d,ULONG s,ULONG* r)override{return mailbox.KsMethod(m,ms,d,s,r);}
+    HRESULT STDMETHODCALLTYPE KsEvent(PKSEVENT e,ULONG es,LPVOID d,ULONG s,ULONG* r)override{return mailbox.KsEvent(e,es,d,s,r);}
+    HRESULT STDMETHODCALLTYPE get_NumCategories(DWORD* count)override{if(!count)return E_POINTER;*count=0;return S_OK;}
+    HRESULT STDMETHODCALLTYPE get_Category(DWORD,GUID*)override{return E_NOTIMPL;}
+    HRESULT STDMETHODCALLTYPE get_NumNodes(DWORD* nodes)override{if(!nodes)return E_POINTER;*nodes=4;return S_OK;}
+    HRESULT STDMETHODCALLTYPE get_NodeType(DWORD node,GUID* type)override{if(!type)return E_POINTER;*type=node==3?KSNODETYPE_DEV_SPECIFIC:GUID_NULL;return S_OK;}
+    HRESULT STDMETHODCALLTYPE get_NumConnections(DWORD* count)override{if(!count)return E_POINTER;*count=0;return S_OK;}
+    HRESULT STDMETHODCALLTYPE get_ConnectionInfo(DWORD,KSTOPOLOGY_CONNECTION*)override{return E_NOTIMPL;}
+    HRESULT STDMETHODCALLTYPE get_NodeName(DWORD,WCHAR*,DWORD,DWORD*)override{return E_NOTIMPL;}
+    HRESULT STDMETHODCALLTYPE CreateNodeInstance(DWORD,REFIID,void**)override{return E_NOTIMPL;}
+    HRESULT STDMETHODCALLTYPE Set(REFGUID,DWORD,LPVOID,DWORD,LPVOID,DWORD)override{return E_NOTIMPL;}
+    HRESULT STDMETHODCALLTYPE Get(REFGUID,DWORD,LPVOID,DWORD,LPVOID,DWORD,DWORD* r)override{if(r)*r=0;return E_NOTIMPL;}
+    HRESULT STDMETHODCALLTYPE QuerySupported(REFGUID,DWORD,DWORD* f)override{if(f)*f=0;return E_NOTIMPL;}
 };
 template<class Check> void elgato4kxMailboxCases(Check check) {
     using namespace veyra;
@@ -195,5 +224,104 @@ template<class Check> void elgatoHdrCases(Check check) {
         check(control.configure(&ps,name,true,1,color)&&ps.mode==0,"explicit PQ works with write-only property and broken QuerySupported");
     }
     check(ps.sets==1,"unknown original state is never fabricated on restore");
+    {
+        std::array<unsigned char,32> sdrTrailing{};sdrTrailing[30]=0x06;sdrTrailing[31]=0x00;
+        const auto sdr=source::parseElgatoHdrPacket(sdrTrailing);
+        check(sdr.valid&&sdr.eotf==0,"parseElgatoHdrPacket accepts 30 zero bytes with trailing 06 00 in bytes 30..31 as valid SDR");
+    }
+    constexpr auto pro4k=L"Elgato 4K Pro";
+    const auto sdrLayoutColor=[&] {
+        auto c=defaults();
+        c.matrix=pipeline::YuvMatrix::BT709;c.primaries=pipeline::ColorPrimaries::BT709;
+        c.preserveSdrCodeValues=true;c.reconstructChroma=true;
+        return c;
+    };
+    {
+        ps={};ps.packet[30]=0x06;color=sdrLayoutColor();
+        source::ElgatoHdrControl control;
+        check(control.configure(&ps,pro4k,true,0,color)&&!color.fullRangeChroma&&ps.sets==0&&control.pollIntervalMs()==250,
+              "non-MK.2 4K Pro SDR P010 keeps fullRangeChroma=false and enables 250ms polling");
+        check(!control.poll(color)&&ps.sets==0,"unchanged SDR packet poll returns false without writing");
+    }
+    {
+        ps={};ps.packet[30]=0x06;ps.mode=1;color=defaults();
+        color.matrix=pipeline::YuvMatrix::BT709;color.primaries=pipeline::ColorPrimaries::BT709;color.preserveSdrCodeValues=true;
+        {
+            source::ElgatoHdrControl control;
+            check(control.configure(&ps,pro4k,true,0,color)&&color.transfer==pipeline::TransferFunction::SRGB&&!color.fullRangeChroma&&ps.sets==0,
+                  "4K Pro opens in SDR P010 Auto with SRGB and fullRangeChroma=false");
+            color.reconstructChroma=true;
+            check(!control.poll(color),"4K Pro steady SDR poll returns false");
+            ps.hdr(2);
+            check(control.poll(color)&&ps.mode==0&&ps.sets==1&&
+                  color.transfer==pipeline::TransferFunction::PQ&&color.matrix==pipeline::YuvMatrix::BT2020NCL&&color.primaries==pipeline::ColorPrimaries::BT2020&&
+                  color.fullRangeChroma&&color.reconstructChroma&&color.hdrMasteringPeakNits==1000&&color.hdrMaxCllNits==400&&color.hdrMaxFallNits==100,
+                  "4K Pro poll switches SDR -> HDR10 with PQ, BT.2020, fullRangeChroma, mastering metadata, and reconstructChroma preserved");
+            check(!control.poll(color),"4K Pro repeated HDR10 poll returns false");
+            ps.packet={};ps.packet[0]=0x87;ps.packet[1]=1;ps.packet[2]=26;ps.packet[4]=3;ps.checksum();
+            check(control.poll(color)&&ps.mode==0&&color.transfer==pipeline::TransferFunction::HLG&&color.fullRangeChroma&&color.reconstructChroma&&
+                  color.hdrMasteringPeakNits==0&&color.hdrMaxCllNits==0&&color.hdrMaxFallNits==0,
+                  "4K Pro poll switches HDR10 -> HLG and updates mastering metadata");
+            ps.packet[20]^=1;
+            check(!control.poll(color)&&color.transfer==pipeline::TransferFunction::HLG&&color.fullRangeChroma,
+                  "corrupt InfoFrame mid-stream returns false and preserves current HDR state");
+            ps.packet={};ps.packet[30]=0x06;
+            check(control.poll(color)&&ps.mode==1&&color.transfer==pipeline::TransferFunction::SRGB&&
+                  color.matrix==pipeline::YuvMatrix::BT709&&color.primaries==pipeline::ColorPrimaries::BT709&&color.preserveSdrCodeValues&&
+                  !color.fullRangeChroma&&color.reconstructChroma&&
+                  color.hdrMasteringPeakNits==0&&color.hdrMaxCllNits==0&&color.hdrMaxFallNits==0,
+                  "4K Pro poll reverts HDR -> SDR, sets tonemap=1, clears mastering nits and fullRangeChroma, preserves reconstructChroma");
+        }
+        check(ps.mode==1,"4K Pro close restores original ps.mode=1 after round-trip");
+    }
+    {
+        ps={};ps.packet[30]=0x06;ps.mode=1;color=sdrLayoutColor();
+        {
+            source::ElgatoHdrControl control;
+            check(control.configure(&ps,pro4k,true,0,color)&&ps.mode==1,"4K Pro opens SDR for close-in-HDR restore check");
+            ps.hdr(2);
+            check(control.poll(color)&&ps.mode==0,"4K Pro poll enters HDR before close");
+        }
+        check(ps.mode==1,"4K Pro close while in HDR restores original ps.mode=1");
+    }
+    {
+        ps={};ps.packet[30]=0x06;ps.mode=0;color=sdrLayoutColor();
+        {
+            source::ElgatoHdrControl control;
+            check(control.configure(&ps,pro4k,true,0,color)&&ps.sets==0,"4K Pro opens SDR when initial driver mode=0");
+            ps.hdr(2);
+            check(control.poll(color)&&ps.mode==0&&ps.sets==0,"4K Pro transition to HDR leaves mode=0 untouched");
+            ps.packet={};ps.packet[30]=0x06;
+            check(control.poll(color)&&ps.mode==1&&ps.sets==1,"4K Pro transition to SDR captures original mode=0 before setting mode=1");
+        }
+        check(ps.mode==0,"4K Pro close restores original ps.mode=0 captured on first change");
+    }
+    {
+        ps={};ps.packet[30]=0x06;color=sdrLayoutColor();
+        source::ElgatoHdrControl control;
+        check(control.configure(&ps,pro4k,true,1,color)&&control.pollIntervalMs()==0,"manual HDR PQ disables dynamic polling");
+        ps.hdr(2);
+        check(!control.poll(color),"manual HDR PQ override ignores poll()");
+    }
+    {
+        ps={};ps.packet[30]=0x06;ps.mode=1;color=sdrLayoutColor();
+        source::ElgatoHdrControl control;
+        check(control.configure(&ps,name,true,0,color)&&ps.sets==0,"MK.2 opens in SDR before strict HDR transition test");
+        ps.ignoreSet=true;ps.hdr(2);
+        check(!control.poll(color)&&!color.isHdrPath()&&color.transfer==pipeline::TransferFunction::SRGB,
+              "MK.2 poll refuses to relabel SDR output as HDR when tonemap readback disagrees");
+    }
+    {
+        Elgato4kxFilter xFilter;color=sdrLayoutColor();
+        source::ElgatoHdrControl control;
+        check(control.configure(static_cast<IKsControl*>(&xFilter),x4k,true,0,color)&&!color.fullRangeChroma&&control.pollIntervalMs()==500,
+              "4K X XU SDR P010 keeps fullRangeChroma=false and uses 500ms polling");
+        ElgatoProperties hdrSrc;hdrSrc.hdr(2);xFilter.mailbox.packet=hdrSrc.packet;
+        check(control.poll(color)&&color.transfer==pipeline::TransferFunction::PQ&&color.fullRangeChroma&&color.reconstructChroma,
+              "4K X XU poll switches SDR -> PQ with fullRangeChroma=true");
+        xFilter.mailbox.packet={};xFilter.mailbox.packet[30]=0x06;
+        check(control.poll(color)&&color.transfer==pipeline::TransferFunction::SRGB&&!color.fullRangeChroma&&color.reconstructChroma,
+              "4K X XU poll reverts PQ -> SDR with fullRangeChroma=false");
+    }
 }
 }

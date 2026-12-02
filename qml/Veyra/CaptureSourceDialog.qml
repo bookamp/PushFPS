@@ -616,7 +616,7 @@ DialogLayer {
         VRow {
             id: inputColorRow
             label: qsTr("输入色彩（SDR / HDR）")
-            hint: qsTr("不确定就选「自动」。采集 HDR：采集格式选 P010，这里选「HDR · PQ」（游戏机、显卡的 HDR10 都是 PQ）。「HDR · HLG」用于广播信号。「SDR · 709」是普通画面。变更需重连")
+            hint: qsTr("推荐选「自动」：搭配 P010 时会在 Elgato 采集卡上自动跟随主界面 SDR 与游戏 HDR（如 Xbox 主页切 HDR 游戏）动态切换。「HDR · PQ」会对所有帧（含 SDR 主页）强制按 PQ 处理；「HDR · HLG」用于广播信号；「SDR · 709」为普通画面。变更需重连")
             VSeg {
                 objectName: "capture-color-space"
                 options: [{ id: "0", label: qsTr("自动") }, { id: "1", label: "HDR · PQ" }, { id: "2", label: "HDR · HLG" }, { id: "3", label: "SDR · 709" }]

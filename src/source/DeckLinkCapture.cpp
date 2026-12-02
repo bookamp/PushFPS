@@ -16,7 +16,8 @@ size_t rowBytes(Pixel p,uint32_t width){
 bool sameColor(const pipeline::ColorDescription& a,const pipeline::ColorDescription& b){
     return a.pixelFormat==b.pixelFormat&&a.range==b.range&&a.matrix==b.matrix&&a.transfer==b.transfer&&
         a.primaries==b.primaries&&a.displayReferred709==b.displayReferred709&&a.preserveSdrCodeValues==b.preserveSdrCodeValues&&
-        a.hdrMaxCllNits==b.hdrMaxCllNits&&a.hdrMaxFallNits==b.hdrMaxFallNits&&a.hdrMasteringPeakNits==b.hdrMasteringPeakNits;
+        a.hdrMaxCllNits==b.hdrMaxCllNits&&a.hdrMaxFallNits==b.hdrMaxFallNits&&a.hdrMasteringPeakNits==b.hdrMasteringPeakNits&&
+        a.fullRangeChroma==b.fullRangeChroma;
 }
 bool isPath(std::wstring_view path){return path.starts_with(L"decklink-native:");}
 std::wstring modeKey(uint32_t id){return id?std::format(L"decklink:{:08x}",id):L"decklink:auto";}

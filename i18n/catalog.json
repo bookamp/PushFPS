@@ -11755,24 +11755,6 @@
    "ru": "Не действительный файл.vpcolor"
   },
   {
-   "zh": "不确定就选「自动」。采集 HDR：采集格式选 P010，这里选「HDR · PQ」（游戏机、显卡的 HDR10 都是 PQ）。「HDR · HLG」用于广播信号。「SDR · 709」是普通画面。变更需重连",
-   "src": "qml/CaptureSourceDialog.qml",
-   "zh-TW": "不確定就選「自動」。擷取 HDR：擷取格式選 P010，這裡選「HDR · PQ」（遊戲機、顯示卡的 HDR10 都是 PQ）。「HDR · HLG」用於廣播信號。「SDR · 709」是普通畫面。變更需重連",
-   "en": "If unsure, choose Auto. To capture HDR: pick P010 as the capture format and HDR · PQ here (HDR10 from consoles and GPUs is PQ). HDR · HLG is for broadcast signals. SDR · 709 is a normal picture. Changes need a reconnect",
-   "ja": "わからなければ「自動」を選んでください。HDR をキャプチャーする場合：フォーマットに P010 を選び、ここでは「HDR · PQ」を選択（ゲーム機や GPU の HDR10 は PQ）。「HDR · HLG」は放送信号用、「SDR · 709」は通常の映像です。変更には再接続が必要です",
-   "ko": "잘 모르겠다면 자동을 선택하세요. HDR 캡처는 형식을 P010으로, 색상 신호를 HDR · PQ로 설정합니다. 콘솔·GPU의 HDR10은 PQ, 방송용 HDR은 보통 HLG입니다. SDR · 709는 일반 영상용입니다. 변경 후 다시 연결해야 합니다.",
-   "nl": "Indien onzeker, kies Auto. Om HDR te vangen: pick P010 als het vangstformaat en HDR · PQ hier (HDR10 van consoles en GPU's PQ). HDR · HLG is bestemd voor omroepsignalen. SDR · 709 is een normaal beeld. Wijzigingen moeten opnieuw worden verbonden",
-   "de": "Wenn unsicher, wählen Sie Auto. Um HDR einzufangen: pick P010 als Aufnahmeformat und HDR · PQ hier (HDR10 von Konsolen und GPUs ist PQ). HDR · HLG steht für Sendesignale. SDR · 709 ist ein normales Bild. Veränderungen brauchen ein Reconnect",
-   "es": "Si no está seguro, elija Auto. Para capturar HDR: elija P010 como el formato de captura y HDR PQ aquí (HDR10 de consolas y GPU es PQ). HDR · HLG es para las señales de transmisión. SDR · 709 es una imagen normal. Los cambios necesitan una reconexión",
-   "fr": "En cas de doute, choisissez Auto. Pour capturer HDR: choisir P010 comme format de capture et HDR · PQ ici (HDR10 des consoles et des GPU est PQ). HDR · HLG est destiné aux signaux de radiodiffusion. SDR · 709 est une image normale. Les changements nécessitent un reconnect",
-   "it": "Se non sei sicuro, scegli Auto. Per catturare HDR: scegli P010 come formato di cattura e HDR PQ qui (HDR10 da console e GPU è PQ). HDR · HLG è per i segnali di trasmissione. SDR · 709 è un quadro normale. Le modifiche hanno bisogno di una riconnessione",
-   "pt-BR": "Se não tiver certeza, escolha Auto. Para capturar HDR: pick P010 como formato de captura e HDR · PQ aqui (HDR10 de consoles e GPUs é PQ). HDR · HLG é para sinais de transmissão. SDR · 709 é uma imagem normal. As alterações precisam de uma reconexão",
-   "tr": "Emin olursa, Auto'yi seçin. HDR yakalamak için: pick P010 yakalama formatı ve HDR · PQ Burada (HDR10 konsollardan ve GPU'lardan PQ. HDR · HLG yayın sinyalleri içindir. SDR · 709 normal bir resimdir. Değişikliklerin yeniden bir bağlantıya ihtiyacı var",
-   "ar": "If unsure, choose Auto. To capture HDR: pick P010 as the capture format and HDR · PQ here (HDR10 from consoles and GPUs is PQ). HDR · HLG is for broadcast signals. SDR · 709 is a normal picture. Changes need a reconnect",
-   "pl": "Jeśli nie masz pewności, wybierz opcję Auto. Aby uchwycić HDR: wybierz P010 jako format przechwytywania i HDR · PQ tutaj (HDR10 z konsol i GPU wynosi PQ). HDR · HLG dotyczy sygnałów nadawanych. SDR · 709 jest normalnym obrazem. Zmiany wymagają ponownego połączenia",
-   "ru": "Если вы не уверены, выберите авто. Скачать HDR: pick P010 как формат захвата и HDR · PQ здесь (HDR10 из консолей и графических процессоров PQ). HDR · HLG - для широковещательных сигналов. SDR 709 — нормальная картина. Изменения требуют повторного подключения"
-  },
-  {
    "zh": "不等待",
    "src": "qml/SettingsPage.qml",
    "zh-TW": "不等待",
@@ -31395,7 +31377,7 @@
   },
   {
    "zh": "已关闭当前硬件或包不支持的效果，参数仍保留：",
-   "src": "src/ui/QmlPlayerBridge.cpp",
+   "src": "src/ui/bridge/Preferences.cpp",
    "zh-TW": "已關閉目前硬體或套件不支援的效果，參數仍保留：",
    "en": "Unavailable effects have been disabled; their parameters are preserved: ",
    "ja": "非対応の効果を無効にしました。設定値は保持されています：",
@@ -41653,6 +41635,24 @@
    "ar": "الضوابط",
    "pl": "Kontrole",
    "ru": "Контроль"
+  },
+  {
+   "zh": "推荐选「自动」：搭配 P010 时会在 Elgato 采集卡上自动跟随主界面 SDR 与游戏 HDR（如 Xbox 主页切 HDR 游戏）动态切换。「HDR · PQ」会对所有帧（含 SDR 主页）强制按 PQ 处理；「HDR · HLG」用于广播信号；「SDR · 709」为普通画面。变更需重连",
+   "src": "qml/CaptureSourceDialog.qml",
+   "zh-TW": "推薦選「自動」：搭配 P010 時會在 Elgato 擷取卡上自動跟隨主畫面 SDR 與遊戲 HDR（如 Xbox 主頁切換 HDR 遊戲）動態切換。「HDR · PQ」會對所有畫面（含 SDR 主頁）強制以 PQ 處理；「HDR · HLG」用於廣播信號；「SDR · 709」為一般畫面。變更需重新連線",
+   "en": "Auto is recommended: with P010 on Elgato cards, it automatically switches between SDR menus and HDR games (such as Xbox dashboard to HDR games). HDR · PQ forces PQ on every frame (including SDR menus). HDR · HLG is for broadcast signals. SDR · 709 is standard SDR. Changes require reconnecting",
+   "ja": "「自動」を推奨：P010 と併用すると、Elgato キャプチャーカードで SDR メニューと HDR ゲーム（Xbox ホームと HDR ゲーム間など）を自動追従して切り替えます。「HDR · PQ」は SDR メニューを含む全フレームを強制的に PQ 処理します。「HDR · HLG」は放送信号用、「SDR · 709」は通常映像です。変更には再接続が必要です",
+   "ko": "자동 권장: P010과 함께 사용하면 Elgato 캡처 카드에서 SDR 메뉴와 HDR 게임(예: Xbox 홈 화면과 HDR 게임 전환) 사이를 자동으로 전환합니다. HDR · PQ는 SDR 메뉴를 포함한 모든 프레임을 강제로 PQ로 처리합니다. HDR · HLG는 방송 신호용, SDR · 709는 일반 화면용입니다. 변경 후 다시 연결해야 합니다",
+   "nl": "Auto wordt aanbevolen: met P010 op Elgato-kaarten schakelt dit automatisch tussen SDR-menu's en HDR-games (zoals het Xbox-dashboard naar HDR-games). HDR · PQ forceert PQ op elk frame (inclusief SDR-menu's). HDR · HLG is voor omroepsignalen. SDR · 709 is standaard SDR. Wijzigingen vereisen opnieuw verbinden",
+   "de": "Auto wird empfohlen: Mit P010 auf Elgato-Karten schaltet dies automatisch zwischen SDR-Menüs und HDR-Spielen um (z. B. Xbox-Dashboard zu HDR-Spielen). HDR · PQ erzwingt PQ für jedes Bild (auch SDR-Menüs). HDR · HLG ist für Rundfunksignale. SDR · 709 ist Standard-SDR. Änderungen erfordern ein Neuverbinden",
+   "es": "Se recomienda Auto: con P010 en tarjetas Elgato, cambia automáticamente entre menús SDR y juegos HDR (como el inicio de Xbox a juegos HDR). HDR · PQ fuerza PQ en todos los fotogramas (incluidos menús SDR). HDR · HLG es para señales de emisión. SDR · 709 es SDR estándar. Los cambios requieren reconectar",
+   "fr": "Auto est recommandé : avec P010 sur les cartes Elgato, bascule automatiquement entre les menus SDR et les jeux HDR (ex. accueil Xbox vers jeux HDR). HDR · PQ force PQ sur toutes les images (menus SDR inclus). HDR · HLG est pour les signaux broadcast. SDR · 709 est le SDR standard. Les changements nécessitent une reconnexion",
+   "it": "Auto è consigliato: con P010 su schede Elgato, passa automaticamente tra menu SDR e giochi HDR (es. dashboard Xbox e giochi HDR). HDR · PQ forza PQ su ogni fotogramma (inclusi i menu SDR). HDR · HLG è per segnali broadcast. SDR · 709 è SDR standard. Le modifiche richiedono la riconnessione",
+   "pt-BR": "Auto é recomendado: com P010 em placas Elgato, alterna automaticamente entre menus SDR e jogos HDR (como painel do Xbox para jogos HDR). HDR · PQ força PQ em todos os quadros (incluindo menus SDR). HDR · HLG é para sinais de transmissão. SDR · 709 é SDR padrão. As alterações exigem reconexão",
+   "tr": "Otomatik önerilir: Elgato kartlarda P010 ile SDR menüler ve HDR oyunlar (ör. Xbox ana ekranından HDR oyunlara) arasında otomatik geçiş yapar. HDR · PQ tüm karelerde (SDR menüler dahil) PQ'yu zorlar. HDR · HLG yayın sinyalleri içindir. SDR · 709 standart SDR içindir. Değişiklikler yeniden bağlanma gerektirir",
+   "ar": "يُوصى باختيار تلقائي (Auto): مع تنسيق P010 على بطاقات Elgato، يتم التبديل تلقائيًا بين قوائم SDR وألعاب HDR (مثل الانتقال من شاشة Xbox الرئيسية إلى ألعاب HDR). يفرض HDR · PQ معالجة PQ على كل إطار (بما في ذلك قوائم SDR). ويُستخدم HDR · HLG لإشارات البث، وSDR · 709 للعرض القياسي. تتطلب التغييرات إعادة الاتصال",
+   "pl": "Zalecane jest Auto: z formatem P010 na kartach Elgato automatycznie przełącza między menu SDR a grami HDR (np. ekran główny Xbox i gry HDR). HDR · PQ wymusza PQ na każdej klatce (w tym w menu SDR). HDR · HLG służy do sygnałów telewizyjnych. SDR · 709 to standardowy SDR. Zmiany wymagają ponownego połączenia",
+   "ru": "Рекомендуется «Авто»: с P010 на картах Elgato автоматически переключается между SDR-меню и HDR-играми (например, главный экран Xbox и HDR-игры). HDR · PQ принудительно применяет PQ ко всем кадрам (включая SDR-меню). HDR · HLG — для телевещания, SDR · 709 — для обычного SDR. Изменения требуют переподключения"
   },
   {
    "zh": "描边",

@@ -2,7 +2,8 @@
 // Copyright (C) 2026 DosukaSOL and the PushFPS contributors. Part of PushFPS, a modified version of Veyra.
 // The keyboard and mouse dialog (PushKbmDialog, PushKbm.js) against the fixture bridge: the switch, the
 // layouts, the button names of either console, an input moved from one control to another, the key that
-// gives everything back, and the status line.
+// gives everything back, and the status line. Also (4.6) the controller's buttons on other buttons
+// (PushPadRemapDialog, PushPadRemap.js).
 import QtQuick
 import QtTest
 import Veyra
@@ -11,6 +12,7 @@ Item {
     width: 900; height: 1100
     Item { id: host; anchors.fill: parent; property string dialog: ""; property real motionScale: 1; function close() { dialog = "" } }
     PushKbmDialog { id: kbm; dialogHost: host }
+    PushPadRemapDialog { id: remap; dialogHost: host }
 
     TestCase {
         name: "PushKbm"
@@ -29,6 +31,41 @@ Item {
         function control(name) { const c = findChild(kbm, name); verify(c !== null, name); return c }
         function saved() { return JSON.parse(veyra.preferences.pushKbm) }
 
+        function remapControl(name) { const c = findChild(remap, name); verify(c !== null, name); return c }
+        function remapSaved() { return JSON.parse(veyra.preferences.pushPadRemap) }
+        function test_controller_buttons_are_put_on_other_buttons() {
+            host.dialog = "padremap"
+            verify(remap.shown)
+            verify(remap.cfg.on === false, "nothing saved: off")
+            tryVerify(function() { return remapControl("pushfps-padremap-row-cross").visible }, 3000, "the dialog is on screen")
+            compare(remapControl("pushfps-padremap-row-cross").label, "✕")
+            compare(remapControl("pushfps-padremap-cross").value, "✕", "each control starts on itself")
+            verify(findChild(remap, "pushfps-padremap-row-ps") === null, "the PS button is not offered")
+            // Choosing a button turns the layout on.
+            remapControl("pushfps-padremap-triangle").picked("r2")
+            compare(remapSaved().on, true)
+            compare(remapSaved().map.triangle, "r2")
+            compare(remapControl("pushfps-padremap-triangle").value, "R2")
+            // The swap button trades Cross and Circle; a second press puts them back.
+            remapControl("pushfps-padremap-swap").clicked()
+            compare(remapSaved().map.cross, "circle"); compare(remapSaved().map.circle, "cross")
+            remapControl("pushfps-padremap-swap").clicked()
+            verify(remapSaved().map.cross === undefined && remapSaved().map.circle === undefined, "swapped twice: as before")
+            // Nothing, then reset all; the switch stays.
+            remapControl("pushfps-padremap-create").picked("none")
+            compare(remapSaved().map.create, "none")
+            compare(remapControl("pushfps-padremap-create").value, qsTr("无"))
+            remap.actionTriggered(qsTr("全部恢复"))
+            compare(JSON.stringify(remapSaved().map), "{}")
+            compare(remapSaved().on, true)
+            remapControl("pushfps-padremap-on").toggled(false)
+            compare(remapSaved().on, false)
+            // Xbox names when the console is an Xbox.
+            veyra.preferences = ({ pushConsole: "xbox" })
+            tryVerify(function() { const r = findChild(remap, "pushfps-padremap-row-cross"); return r !== null && r.label === "A" }, 3000)
+            compare(remapControl("pushfps-padremap-row-create").label, "View")
+            host.dialog = "kbm"
+        }
         function test_off_until_switched_on_with_gta_6_keys() {
             verify(kbm.cfg.on === false, "nothing saved: off")
             compare(kbm.cfg.preset, "gta6")

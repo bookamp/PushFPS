@@ -50,6 +50,10 @@ env:
   # (bcd2c69e087a: PS5 hardware decoding stopped after about 71 frames on cards such as the RX 9070 XT).
   # Its program sits under versions\2.2.1\; the installer finds the runtime by the program's folder.
   UPSTREAM_TAG: v2.2.1
+  # PushFPS Native, the optional package for PC games (Native mode): the release the installer downloads.
+  # Keep NATIVE_TAG and brand::kNativeVersion (include/veyra/Brand.h) the same.
+  NATIVE_REPO: DosukaSOL/PushFPS-Native
+  NATIVE_TAG: v1.0.1
   VCPKG_COMMIT: 30ef65cad98f08e7197c9a1656fbd871bcb72f2d   # builtin-baseline in vcpkg.json: FFmpeg 9.0.1
   DLSS_TAG: v310.7.0
   NVCODEC_TAG: n13.0.19.0
@@ -368,7 +372,7 @@ jobs:
             Write-Host "$t exit $code"
             if ($code -ne 0) { $failed++ }
           }
-          foreach ($t in 'veyra_sound_profile_tests', 'veyra_push_audio_mix_tests', 'veyra_push_studio_sources_tests', 'veyra_push_benchmark_tests', 'veyra_push_hud_tests', 'veyra_push_adaptive_fg_tests', 'veyra_push_pacing_repair_tests', 'veyra_push_archive_paths_tests', 'veyra_push_crash_note_tests', 'veyra_push_compare_plan_tests', 'veyra_push_fg_health_tests', 'veyra_push_half_rate_tests', 'veyra_push_record_parts_tests', 'veyra_push_capture_audio_suggest_tests', 'veyra_push_record_quality_tests', 'veyra_push_compare_name_tests', 'veyra_push_caption_hold_tests', 'veyra_push_display_cap_tests', 'veyra_push_remote_sync_tests', 'veyra_push_pairing_input_tests', 'veyra_push_psn_sign_in_tests', 'veyra_push_retry_wait_tests', 'veyra_push_stream_size_tests', 'veyra_push_packet_stamps_tests', 'veyra_push_kbm_tests', 'veyra_push_stream_pad_tests', 'veyra_push_free_sync_tests', 'veyra_push_log_limiter_tests', 'veyra_push_boost_limiter_tests', 'veyra_push_pair_phase_tests', 'veyra_push_capture_device_pick_tests', 'veyra_push_capture_sharper_tests', 'veyra_push_timed_probe_tests', 'veyra_push_gpu_load_tests', 'veyra_push_ocr_tests', 'veyra_push_ocr_windows_tests', 'veyra_push_discord_presence_tests', 'veyra_push_discord_client_tests', 'veyra_push_control_tests', 'veyra_push_clip_markers_tests', 'veyra_push_present_scaling_tests', 'veyra_push_hud_still_tests', 'veyra_push_overlay_tests', 'veyra_push_audio_trim_tests', 'veyra_push_compare_line_tests', 'veyra_push_display_peak_tests', 'veyra_push_dolby_vision_tests', 'veyra_remoteplay_core_tests', 'veyra_push_perf_report_tests', 'veyra_push_half_approval_tests', 'veyra_push_view_crop_tests', 'veyra_push_flow_motion_tests', 'veyra_push_flow2_tests', 'veyra_push_flow_guard_tests', 'veyra_push_flow_predict_tests', 'veyra_push_response_tests', 'veyra_remoteplay_feedback_wire_tests', 'veyra_frame_input_tests', 'veyra_push_quality_tests', 'veyra_push_input_latency_tests', 'veyra_vrr_profile_tests') {
+          foreach ($t in 'veyra_sound_profile_tests', 'veyra_push_audio_mix_tests', 'veyra_push_studio_sources_tests', 'veyra_push_benchmark_tests', 'veyra_push_hud_tests', 'veyra_push_adaptive_fg_tests', 'veyra_push_pacing_repair_tests', 'veyra_push_archive_paths_tests', 'veyra_push_crash_note_tests', 'veyra_push_compare_plan_tests', 'veyra_push_fg_health_tests', 'veyra_push_half_rate_tests', 'veyra_push_record_parts_tests', 'veyra_push_capture_audio_suggest_tests', 'veyra_push_record_quality_tests', 'veyra_push_compare_name_tests', 'veyra_push_caption_hold_tests', 'veyra_push_display_cap_tests', 'veyra_push_remote_sync_tests', 'veyra_push_pairing_input_tests', 'veyra_push_psn_sign_in_tests', 'veyra_push_retry_wait_tests', 'veyra_push_stream_size_tests', 'veyra_push_packet_stamps_tests', 'veyra_push_kbm_tests', 'veyra_push_stream_pad_tests', 'veyra_push_wasapi_clock_tests', 'veyra_push_pad_remap_tests', 'veyra_push_audio_recovery_tests', 'veyra_push_pad_registration_tests', 'veyra_push_annexb_tests', 'veyra_push_free_sync_tests', 'veyra_push_log_limiter_tests', 'veyra_push_boost_limiter_tests', 'veyra_push_pair_phase_tests', 'veyra_push_capture_device_pick_tests', 'veyra_push_capture_sharper_tests', 'veyra_push_timed_probe_tests', 'veyra_push_gpu_load_tests', 'veyra_push_ocr_tests', 'veyra_push_ocr_windows_tests', 'veyra_push_discord_presence_tests', 'veyra_push_native_files_tests', 'veyra_push_discord_client_tests', 'veyra_push_control_tests', 'veyra_push_clip_markers_tests', 'veyra_push_present_scaling_tests', 'veyra_push_hud_still_tests', 'veyra_push_overlay_tests', 'veyra_push_audio_trim_tests', 'veyra_push_compare_line_tests', 'veyra_push_measure_clock_tests', 'veyra_push_display_peak_tests', 'veyra_push_dolby_vision_tests', 'veyra_remoteplay_core_tests', 'veyra_push_perf_report_tests', 'veyra_push_half_approval_tests', 'veyra_push_view_crop_tests', 'veyra_push_flow_motion_tests', 'veyra_push_flow2_tests', 'veyra_push_flow_guard_tests', 'veyra_push_flow_predict_tests', 'veyra_push_response_tests', 'veyra_remoteplay_feedback_wire_tests', 'veyra_frame_input_tests', 'veyra_push_quality_tests', 'veyra_push_input_latency_tests', 'veyra_vrr_profile_tests') {
             cmake --build $env:BUILD --target $t --parallel
             if ($LASTEXITCODE -ne 0) { Write-Host "::error::$t did not build"; $failed++; continue }
             $exe = Get-ChildItem $env:BUILD -Recurse -Filter "$t.exe" | Select-Object -First 1
@@ -630,6 +634,11 @@ jobs:
         run: |
           gh release download $env:UPSTREAM_TAG -R $env:UPSTREAM_REPO -p SHA256SUMS.txt -O upstream-sha256.txt
           Get-Content upstream-sha256.txt
+          gh release download $env:NATIVE_TAG -R $env:NATIVE_REPO -p SHA256SUMS.txt -O native-sha256.txt
+          Get-Content native-sha256.txt
+          # The installer's pinned PushFPS Native release is the one the program says it installs.
+          $brand = Get-Content include/veyra/Brand.h -Raw
+          if ($brand -notmatch ('kNativeVersion = "' + [regex]::Escape($env:NATIVE_TAG.TrimStart('v')) + '"')) { throw "NATIVE_TAG $env:NATIVE_TAG and brand::kNativeVersion differ" }
 
       - name: Package the PushFPS release zip
         id: package
@@ -647,6 +656,7 @@ jobs:
           if (-not (Test-Path "$sdk\NVIDIA_RTX_SDKs_LICENSE_DLSS_310.7.0.txt")) { throw 'DLSS SDK licence missing' }
           ./packaging/make-release.ps1 -BuildDir $env:BUILD -Version $env:PUSHFPS_VERSION `
             -UpstreamRepo $env:UPSTREAM_REPO -UpstreamTag $env:UPSTREAM_TAG -UpstreamSums upstream-sha256.txt -OutDir dist `
+            -NativeRepo $env:NATIVE_REPO -NativeTag $env:NATIVE_TAG -NativeSums native-sha256.txt `
             -PushFlowDir "$env:DEPS\pushflow\runtime\pushflow"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Get-ChildItem dist | Format-Table Name, Length
@@ -672,6 +682,23 @@ jobs:
             Where-Object { $sig = Get-AuthenticodeSignature $_.FullName; -not ($sig.Status -eq 'Valid' -and $sig.SignerCertificate.Subject -match 'NVIDIA') }
           if ($bad) { $bad | ForEach-Object { Write-Host "::error::not an NVIDIA-signed original: $($_.FullName)" }; throw 'modified NVIDIA files were installed' }
           Get-Content D:\pf-install\PushFPS-VERSION.txt | Out-Host
+          # PushFPS Native, the optional package for PC games (Native mode): not installed unless asked for. The copy of
+          # the installer beside PushFPS.exe is what Settings runs: -NativeOnly adds it (downloaded from its release and
+          # checked against the pinned SHA-256), -RemoveNative takes it out, and -Native Yes installs it with PushFPS.
+          if (Test-Path D:\pf-install\native) { throw 'PushFPS Native was installed without being asked for' }
+          if (-not (Test-Path D:\pf-install\Install-PushFPS.ps1)) { throw 'the installer was not left beside PushFPS.exe' }
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File D:\pf-install\Install-PushFPS.ps1 -NativeOnly -InstallDir D:\pf-install
+          if ($LASTEXITCODE -ne 0) { throw "-NativeOnly exit $LASTEXITCODE" }
+          foreach ($f in 'PushFPS Native.exe', 'pushfps-native-dxgi.dll', 'PUSHFPS-NATIVE-VERSION.txt') { if (-not (Test-Path "D:\pf-install\native\$f")) { throw "native\$f missing after -NativeOnly" } }
+          $nativeLine = (Get-Content D:\pf-install\native\PUSHFPS-NATIVE-VERSION.txt)[0]
+          if ($nativeLine -ne "PushFPS Native $($env:NATIVE_TAG.TrimStart('v'))") { throw "wrong PushFPS Native version: $nativeLine" }
+          # Its app answers the check Native mode reads (JSON) for a program in this folder.
+          $j = (& "D:\pf-install\native\PushFPS Native.exe" --check D:\pf-install\PushFPS.exe --json | Out-String | ConvertFrom-Json)
+          if ($j.schema -ne 1 -or -not $j.x64) { throw "PushFPS Native's check: $($j | ConvertTo-Json -Compress)" }
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File D:\pf-install\Install-PushFPS.ps1 -RemoveNative -InstallDir D:\pf-install
+          if ($LASTEXITCODE -ne 0 -or (Test-Path D:\pf-install\native)) { throw '-RemoveNative did not take PushFPS Native out' }
+          & D:\pf-zip\Install-PushFPS.ps1 -Gpu NVIDIA -InstallDir D:\pf-install -NoShortcuts -NoLaunch -ExperimentalExtras No -Native Yes
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path "D:\pf-install\native\PushFPS Native.exe")) { throw '-Native Yes did not install PushFPS Native' }
           # AMD package: installs, and carries no NVIDIA AI-enhancement runtime (licensed for NVIDIA graphics only).
           & D:\pf-zip\Install-PushFPS.ps1 -Gpu AMD -InstallDir D:\pf-install-amd -NoShortcuts -NoLaunch -ExperimentalExtras No
           if ($LASTEXITCODE -ne 0) { throw "AMD install exit $LASTEXITCODE" }
@@ -705,7 +732,7 @@ jobs:
           Write-Host "PushFPS started and loaded its interface with no QML errors."
           # Every main page and the capture dialog, each in a fresh profile: no QML errors either.
           $pages = @(@('--page', 'pro', '--tab', 'fg'), @('--page', 'pro', '--tab', 'quality'), @('--page', 'pro', '--tab', 'display'),
-                     @('--page', 'set'), @('--page', 'min'), @('--page', 'exp'), @('--page', 'live'), @('--page', 'watch'), @('--page', 'home', '--dialog', 'capture'))
+                     @('--page', 'set'), @('--page', 'min'), @('--page', 'exp'), @('--page', 'live'), @('--page', 'watch'), @('--page', 'native'), @('--page', 'home', '--dialog', 'capture'))
           $i = 0
           foreach ($pa in $pages) {
             $i++
@@ -972,6 +999,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
+            packaging/FORK_NOTES.md
             packaging/release-notes
             scripts/release
             docs

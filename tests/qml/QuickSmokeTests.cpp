@@ -508,6 +508,39 @@ QtObject {
     property var pushKbm: ({built: true, on: false, available: false, captured: false, target: "", releaseName: "F12", waiting: "", waitingText: "", listenControl: -1, listenSlot: -1})
     // PushFPS Discord status (bridge/PushDiscord.cpp): the connection's state.
     property var pushDiscord: ({on: false, state: "off", showing: false, picture: false})
+    // PushFPS 4.7 Native mode (tst_push_native.qml): ui/PushNativeMode.h, every call kept in `calls`.
+    property QtObject pushNative: QtObject {
+        property bool installed: true
+        property string version: "1.0.1"
+        property bool packageAvailable: true
+        property string pinnedVersion: "1.0.1"
+        property bool busy: false
+        property bool packageBusy: false
+        property string message: ""
+        property bool messageBad: false
+        property bool accepted: false
+        property var games: []
+        property var calls: []
+        signal settingsChanged(string exe)
+        function refresh() { calls = calls.concat([["refresh"]]) }
+        function acceptNotice() { accepted = true; calls = calls.concat([["accept"]]) }
+        function addGame() { calls = calls.concat([["add"]]) }
+        function addGamePath(exe) { calls = calls.concat([["addPath", exe]]) }
+        function forgetGame(exe) { calls = calls.concat([["forget", exe]]) }
+        function checkGame(exe) { calls = calls.concat([["check", exe]]) }
+        function install(exe, keepOther, playsOffline) { calls = calls.concat([["install", exe, keepOther, playsOffline]]) }
+        function remove(exe) { calls = calls.concat([["remove", exe]]) }
+        function settings(exe) {
+            const own = exe.indexOf("mine.exe") >= 0;   // the installed game of tst_push_native has settings of its own
+            return ({FrameGeneration: own ? 3 : 1, Pacing: 0, HoldStillPixels: 1, NativeHDR: own ? 1 : 0, PaperWhite: own ? 240 : 200, PeakBrightness: 0, Highlights: 0.5, Sharpen: 0, Saturation: 1, FPSLimit: 0, PerformanceOverlay: 0, StartupNotice: 1, Enabled: 1})
+        }
+        function setSetting(exe, key, value) { calls = calls.concat([["set", exe, key, value]]) }
+        function openApp() { calls = calls.concat([["openApp"]]) }
+        function openFolder(exe) { calls = calls.concat([["openFolder", exe]]) }
+        function openWebsite() { calls = calls.concat([["website"]]) }
+        function installPackage() { calls = calls.concat([["installPackage"]]) }
+        function removePackage() { calls = calls.concat([["removePackage"]]) }
+    }
     property var ps5Profiles: []
     property var ps5ControlCalls: []
     property int ps5ControlRestarts: 0

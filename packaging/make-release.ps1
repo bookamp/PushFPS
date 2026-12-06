@@ -15,6 +15,11 @@ param(
     [Parameter(Mandatory)][string]$UpstreamRepo,
     [Parameter(Mandatory)][string]$UpstreamTag,
     [Parameter(Mandatory)][string]$UpstreamSums,
+    # PushFPS Native, the optional package the installer can add (the repository, its release tag and that
+    # release's SHA256SUMS.txt).
+    [Parameter(Mandatory)][string]$NativeRepo,
+    [Parameter(Mandatory)][string]$NativeTag,
+    [Parameter(Mandatory)][string]$NativeSums,
     [string]$OutDir = 'dist',
     # PushFlow's runtime (scripts/pushflow/prepare_runtime.py). Without it PushFlow reports itself unavailable.
     [string]$PushFlowDir = ''
@@ -34,6 +39,14 @@ foreach ($gpu in 'NVIDIA', 'AMD') {
     if (-not $sums.ContainsKey($name)) { throw "SHA256SUMS.txt has no entry for $name" }
     $hash[$gpu] = $sums[$name]
 }
+
+# SHA-256 of PushFPS Native's package, from its release's own SHA256SUMS.txt.
+$nativeName = "PushFPS-Native-$($NativeTag.TrimStart('v'))-win64.zip"
+$nativeHash = $null
+foreach ($line in Get-Content $NativeSums) {
+    if ($line -match '^([0-9a-fA-F]{64})\s+\*?(.+?)\s*$' -and $Matches[2] -eq $nativeName) { $nativeHash = $Matches[1].ToUpperInvariant() }
+}
+if (-not $nativeHash) { throw "PushFPS Native's SHA256SUMS.txt has no entry for $nativeName" }
 
 $name = "PushFPS-$Version-win64"
 # The exact source of this build: its release tag, else the commit CI built, else the main branch.
@@ -93,6 +106,9 @@ $installer = $installer.Replace('@UPSTREAM_REPO@', $UpstreamRepo)
 $installer = $installer.Replace('@UPSTREAM_TAG@', $UpstreamTag)
 $installer = $installer.Replace('@SHA256_NVIDIA@', $hash['NVIDIA'])
 $installer = $installer.Replace('@SHA256_AMD@', $hash['AMD'])
+$installer = $installer.Replace('@NATIVE_REPO@', $NativeRepo)
+$installer = $installer.Replace('@NATIVE_TAG@', $NativeTag)
+$installer = $installer.Replace('@NATIVE_SHA256@', $nativeHash)
 if ($installer -match '@[A-Z0-9_]+@') { throw "Unfilled placeholder in installer: $($Matches[0])" }
 # UTF-8 with BOM so Windows PowerShell 5.1 reads non-ASCII text correctly.
 [IO.File]::WriteAllText((Join-Path $stage 'Install-PushFPS.ps1'), $installer, (New-Object Text.UTF8Encoding $true))

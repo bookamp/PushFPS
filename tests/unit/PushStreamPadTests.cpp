@@ -5,7 +5,8 @@
 // and is started right after the stream is opened. The old rule (the timer stops itself when that copy says
 // no Xbox session) is kept here as `before` to show the fault this fixes: mouse and keyboard, and a real
 // controller, that never reached an Xbox stream. Then what reaches the console: the keys and the mouse turned
-// into the Xbox report by the same code the stream uses. Also builds with g++.
+// into the Xbox report by the same code the stream uses, and (4.6) what that report tells the console is in use.
+// Also builds with g++.
 #include "veyra/remoteplay/PushStreamPad.h"
 #include "veyra/remoteplay/PushKbm.h"
 #include "veyra/xbox/Protocol.h"
@@ -176,6 +177,50 @@ int main() {
         for (int k = 0; k < 6; ++k) m.move(40, 25, 8000 + k * 4000);
         const auto look = frame(30000);
         check(look.rightX > 0 && look.rightY < 0, "the mouse right and down: the right stick right and down");
+    }
+
+    // ---- what the console is told is in use (4.6) ----
+    // Games that read input through GameInput ignore a button or stick whose physicality bit is clear. Until
+    // 4.6 the field was a fixed 1 (the D-pad up bit), so in those games only the Xbox button worked, from a
+    // controller and from the mouse and keyboard alike.
+    {
+        kbm::Settings s; s.on = true; s.map = kbm::presetMap(kbm::Preset::Gta6);
+        kbm::Mixer m; m.configure(s);
+        const ControllerState none;
+        auto report = [&](std::int64_t t) {
+            return xbox::gamepadReport(1, 0, {xbox::gamepadFromController(m.apply(none, t, kbm::Console::Xbox))});
+        };
+        auto phys = [](const std::vector<std::uint8_t>& r) {
+            return std::uint32_t(r[30]) | std::uint32_t(r[31]) << 8 | std::uint32_t(r[32]) << 16 | std::uint32_t(r[33]) << 24;
+        };
+        auto virt = [](const std::vector<std::uint8_t>& r) { return r[34] | r[35] | r[36] | r[37]; };
+        check(phys(report(1000)) == 0 && virt(report(1000)) == 0, "nothing pressed: nothing in use, virtual physicality 0");
+        m.press('W', true);
+        const auto walk = phys(report(2000));
+        check((walk & xbox::PhysLeftThumbX) && (walk & xbox::PhysLeftThumbY) && !(walk & xbox::PhysA), "W: the left stick is in use, nothing else");
+        m.press('W', false);
+        m.press(kbm::kMouseLeft, true);
+        check(phys(report(3000)) == xbox::PhysRightTrigger, "the left mouse button: the right trigger in use");
+        m.press(kbm::kMouseLeft, false);
+        m.press(kbm::vk::Space, true);
+        check(phys(report(4000)) == xbox::PhysA, "Space: A in use");
+        m.press(kbm::vk::Space, false);
+        for (int k = 0; k < 6; ++k) m.move(40, 25, 5000 + k * 4000);
+        const auto look = phys(report(28000));
+        check((look & xbox::PhysRightThumbX) && (look & xbox::PhysRightThumbY), "the mouse moving: the right stick in use");
+        // Every button has its own bit.
+        const std::uint16_t buttons[] = {xbox::BtnUp, xbox::BtnDown, xbox::BtnLeft, xbox::BtnRight, xbox::BtnMenu, xbox::BtnView,
+                                         xbox::BtnLeftThumb, xbox::BtnRightThumb, xbox::BtnLeftShoulder, xbox::BtnRightShoulder,
+                                         xbox::BtnNexus, xbox::BtnA, xbox::BtnB, xbox::BtnX, xbox::BtnY};
+        std::uint32_t seen = 0; bool distinct = true;
+        for (auto b : buttons) {
+            xbox::GamepadFrame f; f.buttons = b;
+            const auto bit = xbox::gamepadPhysicality(f);
+            distinct = distinct && bit && (bit & (bit - 1)) == 0 && !(seen & bit);
+            seen |= bit;
+        }
+        check(distinct, "each button sets one bit of its own");
+        check(xbox::clientMetadataReport(0, 0)[14] == 0, "the client says it has no touch points (touch layouts are not offered)");
     }
 
     std::printf("%s (%d failed)\n", failures ? "FAILED" : "ALL PASSED", failures);

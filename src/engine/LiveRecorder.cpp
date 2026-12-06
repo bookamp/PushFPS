@@ -934,6 +934,7 @@ struct LiveRecorder::Segment final : sink::RecordingAudioSink, MicrophoneSink, P
     void encodeMediaFoundation(){
         const bool com=SUCCEEDED(CoInitializeEx(nullptr,COINIT_MULTITHREADED));
         {
+            bool headersPublished=false;   // before the encoder: its destructor may still write a frame
             auto encoder=sink::createMediaFoundationLiveEncoder();
             sink::EncoderConfig config;config.hevc=hevc;config.fpsNum=fps;config.fpsDen=1;config.bitrateMbps=bitrateMbps;config.bitrateKbps=bitrateKbps;
             config.rateControl=sink::ExportRateControl(std::min(rateControl,2u));config.adapterVendorId=vendor;config.drainTimeoutMs=kGpuWaitMs;
@@ -944,11 +945,31 @@ struct LiveRecorder::Segment final : sink::RecordingAudioSink, MicrophoneSink, P
             config.qualityVsSpeed=speed[std::clamp(preset,1u,7u)-1];
             config.constantQuality=uint32_t(std::clamp(119-int(quality)*2,1,100));
             config.keyframeSeconds=keyframeSeconds;
-            auto writer=[this](const uint8_t* bytes,size_t size,int64_t ptsUs,bool key){pushVideo(std::vector<uint8_t>(bytes,bytes+size),ptsUs,key);return true;};
+            // PushFPS 4.6.1: an encoder that publishes no sequence header at open (Intel Quick Sync) has its
+            // parameter sets taken from the first keyframe (MfVideoEncoder::writeSample); the file is opened
+            // with them just before that frame. Until then the recording waited for headers that never came.
+            auto* live=encoder.get();
+            auto writer=[this,live,&headersPublished](const uint8_t* bytes,size_t size,int64_t ptsUs,bool key){
+                if(!headersPublished){
+                    auto h=live?live->liveHeaders():std::vector<uint8_t>{};
+                    if(h.empty()){fail(L"编码器未输出视频参数集（SPS/PPS）");return false;}
+                    publishHeaders(std::move(h),live->liveDescription());
+                    headersPublished=true;
+                    veyra::log::info("live-recorder",std::format("parameter sets from the first keyframe path={}",name()));
+                }
+                pushVideo(std::vector<uint8_t>(bytes,bytes+size),ptsUs,key);return true;
+            };
             if(!encoder->openLive(width,height,config,writer)){fail(L"系统硬件编码器无法开始录制："+encoder->liveError());}
             else{
-                publishHeaders(encoder->liveHeaders(),encoder->liveDescription());
-                veyra::log::info("live-recorder",std::format("encoder ready {} path={}",utf8(encoder->liveDescription()),name()));
+                if(auto h=encoder->liveHeaders();!h.empty()){
+                    publishHeaders(std::move(h),encoder->liveDescription());
+                    headersPublished=true;
+                    veyra::log::info("live-recorder",std::format("encoder ready {} path={}",utf8(encoder->liveDescription()),name()));
+                }else{
+                    {std::lock_guard lock(textMutex);encoderName=encoder->liveDescription();}
+                    encoderReady=true;
+                    veyra::log::info("live-recorder",std::format("encoder ready {} (parameter sets come with the first keyframe) path={}",utf8(encoder->liveDescription()),name()));
+                }
                 HANDLE event=CreateEventW(nullptr,FALSE,FALSE,nullptr);
                 for(;;){
                     unsigned index=0;

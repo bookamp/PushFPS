@@ -112,6 +112,7 @@ PushCompareDialog 1.0 PushCompareDialog.qml
 PushIntro 1.0 PushIntro.qml
 StudioPage 1.0 StudioPage.qml
 WatchPage 1.0 WatchPage.qml
+PushNativePage 1.0 PushNativePage.qml
 PushMixerStrip 1.0 PushMixerStrip.qml
 PushLevelMeter 1.0 PushLevelMeter.qml
 PushMicFiltersDialog 1.0 PushMicFiltersDialog.qml
@@ -120,6 +121,7 @@ PushCropDialog 1.0 PushCropDialog.qml
 PushReadTextDialog 1.0 PushReadTextDialog.qml
 PushRecordDialog 1.0 PushRecordDialog.qml
 PushKbmDialog 1.0 PushKbmDialog.qml
+PushPadRemapDialog 1.0 PushPadRemapDialog.qml
 PushKbmFixRow 1.0 PushKbmFixRow.qml
 PushDiscordRow 1.0 PushDiscordRow.qml
 PushMaximizeButton 1.0 PushMaximizeButton.qml

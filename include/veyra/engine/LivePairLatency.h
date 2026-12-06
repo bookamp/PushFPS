@@ -1,6 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <cstdint>
+#include <cstdlib>
 #include <deque>
 #include <vector>
 
@@ -16,6 +17,19 @@ public:
     // takes part of it back on callback-anchored capture.
     static constexpr int64_t kMargin100ns=5000;
     void reset(){samples_.clear();selected_=0;}
+    // PushFPS: a pair whose real frames A and B stand further apart than the content interval (a console
+    // game that held a picture one refresh longer: 50 ms instead of 33 at 30 fps) places a generated frame
+    // at `pts` that much further before B, so that pair alone needs more phase: 8.3 ms at 2X. Counted in
+    // the readings, two such pairs in a second lifted the 95th percentile, and the phase of every pair for
+    // that second (GTA VI on a PS5, 29 November 2026: 30 real frames at 34-36 ms instead of 25-28 after
+    // two hitches in a second, 218 of 236 times). This is the part of a pair's need that comes from its own
+    // spacing; readings and the kept phase leave it out, and only that pair is given it.
+    static int64_t spacingExcess(int64_t a,int64_t b,int64_t pts,int64_t interval){
+        const auto spacing=b-a;
+        if(interval<=0||spacing<=interval+interval/8||spacing>2*interval||pts<=a||pts>=b)return 0;
+        const auto lead=b-pts;
+        return lead-lead*interval/spacing;
+    }
     void observe(int64_t now,int64_t requiredDelay){
         if(requiredDelay<=0||requiredDelay>20000000)return;
         while(!samples_.empty()&&(samples_.size()>=64||samples_.front().time<now-10000000))samples_.pop_front();
@@ -57,6 +71,26 @@ public:
         const auto step=std::min<int64_t>(5000,interval/multiplier/8);
         selected_=std::clamp(selected_?selected_-step:legacyDelay,target,limit);
         return selected_;
+    }
+};
+// PushFPS: the content interval a pair's spacing is compared with. A capture pair's own interval is its
+// spacing, so a hitch pair (50 ms at 30 fps) reports 50 and can never be seen as wider than usual. This
+// keeps the steady interval: a value within an eighth of it confirms it; a different one is taken only
+// after kAdopt pairs in a row agree on it (a game that really changes its frame rate), never for one pair.
+class LiveSteadyInterval {
+    int64_t steady_=0,candidate_=0;
+    unsigned run_=0;
+    static bool withinEighth(int64_t a,int64_t b){return a>0&&b>0&&std::abs(a-b)*8<=b;}
+public:
+    static constexpr unsigned kAdopt=8;
+    void reset(){*this=LiveSteadyInterval{};}
+    int64_t steady()const{return steady_;}
+    int64_t observe(int64_t interval){
+        if(interval<=0)return steady_;
+        if(!steady_||withinEighth(interval,steady_)){if(!steady_)steady_=interval;run_=0;candidate_=0;return steady_;}
+        if(withinEighth(interval,candidate_))++run_;else{candidate_=interval;run_=1;}
+        if(run_>=kAdopt){steady_=candidate_;run_=0;candidate_=0;}
+        return steady_;
     }
 };
 // Extra time on a capture-card FG pair's deadlines, on top of the learned phase,

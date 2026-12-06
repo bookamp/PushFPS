@@ -2469,6 +2469,271 @@
     }
    ],
    "needs_hardware": "an Xbox console and a Microsoft account, played through PushFPS's Xbox streaming"
+  },
+  {
+   "id": "F93",
+   "what": "Lowest latency says what a window costs: while a picture plays in a window, the row's hint adds that Windows' desktop compositor makes each frame wait up to two more refreshes (2000 / the screen's rate, in ms) and that full screen avoids it; nothing is said in full screen or with nothing playing",
+   "guards": [
+    {
+     "file": "tests/qml/quick/tst_push_quick_setup.qml",
+     "ci": "tst_push_quick_setup",
+     "contains": "function test_lowest_latency_says_a_window_adds_a_refresh()"
+    },
+    {
+     "file": "qml/Veyra/PushQuickSetup.qml",
+     "contains": "readonly property string windowCompositionNote"
+    }
+   ],
+   "needs_hardware": "PresentMon on a real screen: Composed: Flip in a window, Independent Flip full screen"
+  },
+  {
+   "id": "F92",
+   "what": "The measurement clock (engine/PushMeasureClock.h, off unless switched on): PushFPS draws a 7-digit millisecond clock into its own frame, left of a test generator's clock on the same rows, so a phone video measures full-screen delay without a window on top; the digits read back with the phone reader's seven-segment rule",
+   "guards": [
+    {
+     "file": "tests/unit/PushMeasureClockTests.cpp",
+     "ci": "veyra_push_measure_clock_tests",
+     "contains": "digits read back at"
+    },
+    {
+     "file": "tests/unit/PushMeasureClockTests.cpp",
+     "ci": "veyra_push_measure_clock_tests",
+     "contains": "left of the captured clock, not touching it"
+    },
+    {
+     "file": "src/engine/VideoPresenter.cpp",
+     "contains": "if(pushMeasureClock()&&rc.right>0&&rc.bottom>0)drawMeasureClock("
+    },
+    {
+     "file": "src/ui/bridge/Preferences.cpp",
+     "contains": "engine::setPushMeasureClock(impl_->prefBool(\"pushMeasureClock\", false))"
+    }
+   ],
+   "needs_hardware": "a capture card fed by lowlat-probe gen, and a phone filming at 240 fps"
+  },
+  {
+   "id": "F96",
+   "what": "A game hitch (a pair of real frames further apart than the content interval) does not hold the learned pair phase high for the pairs after it: what the pair needs because of its own spacing is left out of the readings and of the kept phase, against the steady content interval, not the pair's own",
+   "guards": [
+    {
+     "file": "tests/unit/PushPairPhaseTests.cpp",
+     "ci": "veyra_push_pair_phase_tests",
+     "contains": "the old reading: about a second of pairs held higher"
+    },
+    {
+     "file": "tests/unit/PushPairPhaseTests.cpp",
+     "ci": "veyra_push_pair_phase_tests",
+     "contains": "two in a row are still not a new rate"
+    },
+    {
+     "file": "src/engine/EngineController.cpp",
+     "contains": "LivePairLatency::spacingExcess("
+    },
+    {
+     "file": "src/engine/EngineController.cpp",
+     "contains": "pairSteadyInterval.observe(liveInterval)"
+    }
+   ],
+   "needs_hardware": "a capture card with a console game that misses refreshes (or lowlat-probe gen --hitch-every)"
+  },
+  {
+   "id": "F97",
+   "what": "The Xbox report tells the console which buttons, triggers and sticks are in use (games that read input through GameInput ignore the rest), says the client has no touch points and declines touch layouts, so a controller and the mouse and keyboard reach Xbox games",
+   "guards": [
+    {
+     "file": "tests/unit/PushStreamPadTests.cpp",
+     "ci": "veyra_push_stream_pad_tests",
+     "contains": "W: the left stick is in use, nothing else"
+    },
+    {
+     "file": "tests/unit/PushStreamPadTests.cpp",
+     "ci": "veyra_push_stream_pad_tests",
+     "contains": "the client says it has no touch points"
+    },
+    {
+     "file": "include/veyra/xbox/Protocol.h",
+     "contains": "detail::put32(b, at + 14, gamepadPhysicality(p));"
+    },
+    {
+     "file": "src/xbox/WebRtcSession.cpp",
+     "contains": "/streaming/touchcontrols"
+    }
+   ],
+   "needs_hardware": "an Xbox console and a game that reads input through GameInput, played through PushFPS's Xbox streaming"
+  },
+  {
+   "id": "F98",
+   "what": "A USB capture card's sound keeps one clock epoch through its timestamp jitter (no click or gap at every jump), and a rejected Dolby or DTS carrier is never played as PCM",
+   "guards": [
+    {
+     "file": "tests/unit/PushWasapiClockTests.cpp",
+     "ci": "veyra_push_wasapi_clock_tests",
+     "contains": "now: one epoch for thirty minutes, the time never runs backwards"
+    },
+    {
+     "file": "src/source/AverMediaAudioCarrier.cpp",
+     "contains": "if(now<rejectedCarrierUntil_){result.route=Route::Withheld;return result;}"
+    }
+   ],
+   "needs_hardware": "a USB capture card whose sound goes through a WASAPI input, and a console set to a bitstream format"
+  },
+  {
+   "id": "F99",
+   "what": "The virtual camera's setup, run as an administrator, never loads a camera filter (it reads back its own machine registration), and copies refuse a file swapped for a link",
+   "guards": [
+    {
+     "file": "src/virtualcam/CameraSetup.cpp",
+     "contains": "registeredDeviceEntry(HKEY_LOCAL_MACHINE,false)"
+    },
+    {
+     "file": "src/virtualcam/CameraSetup.cpp",
+     "contains": "FILE_FLAG_OPEN_REPARSE_POINT"
+    }
+   ],
+   "needs_hardware": "a Windows PC where the camera is installed for every program"
+  },
+  {
+   "id": "F100",
+   "what": "The controller's own buttons can be put on other buttons (issue 47): off unless switched on, applied to every controller poll before the mouse and keyboard, never the PS button",
+   "guards": [
+    {
+     "file": "tests/unit/PushPadRemapTests.cpp",
+     "ci": "veyra_push_pad_remap_tests",
+     "contains": "switched off: the state passes bit for bit"
+    },
+    {
+     "file": "tests/unit/PushPadRemapTests.cpp",
+     "ci": "veyra_push_pad_remap_tests",
+     "contains": "the PS button can never be moved"
+    },
+    {
+     "file": "src/ui/QmlPlayerBridge_p.h",
+     "contains": "remoteplay::padremap::apply(padRemap, polled)"
+    },
+    {
+     "file": "tests/qml/quick/tst_push_kbm.qml",
+     "ci": "tst_push_kbm",
+     "contains": "function test_controller_buttons_are_put_on_other_buttons"
+    }
+   ],
+   "needs_hardware": "a PS5 or Xbox played through PushFPS with a controller"
+  },
+  {
+   "id": "F101",
+   "what": "A capture card's DirectShow sound that never sends no longer stops the picture again and again: three attempts without a packet give up, a graph with no PCM session (receiver passthrough, an input that never connected) is never touched, a failed reconnect is not tried again",
+   "guards": [
+    {
+     "file": "tests/unit/PushAudioRecoveryTests.cpp",
+     "ci": "veyra_push_audio_recovery_tests",
+     "contains": "now: no session, the picture is never stopped"
+    },
+    {
+     "file": "tests/unit/PushAudioRecoveryTests.cpp",
+     "ci": "veyra_push_audio_recovery_tests",
+     "contains": "now: three attempts, then never again"
+    },
+    {
+     "file": "include/veyra/source/AudioInputRecovery.h",
+     "contains": "static constexpr unsigned kMaxAttempts=3;"
+    },
+    {
+     "file": "src/source/CaptureCardSource.cpp",
+     "contains": "if(!p.audioSession&&!p.vendorAudio){"
+    }
+   ],
+   "needs_hardware": "a capture card whose DirectShow sound input stalls, or HDMI passthrough to a receiver"
+  },
+  {
+   "id": "F102",
+   "what": "The Xbox stream announces its controller 500 ms after removing the old one, never in one add/remove/add burst",
+   "guards": [
+    {
+     "file": "tests/unit/PushPadRegistrationTests.cpp",
+     "ci": "veyra_push_pad_registration_tests",
+     "contains": "sent exactly once"
+    },
+    {
+     "file": "src/xbox/WebRtcSession.cpp",
+     "contains": "padRegistration_.removed(std::chrono::steady_clock::now());"
+    },
+    {
+     "file": "src/xbox/WebRtcSession.cpp",
+     "contains": "sendPadAddIfDue();   // a stream with no controller report still announces its pad"
+    }
+   ],
+   "needs_hardware": "an Xbox streamed through PushFPS with a controller or mouse and keyboard"
+  },
+  {
+   "id": "F103",
+   "what": "A Media Foundation encoder that publishes no sequence header at open (Intel Quick Sync) records and exports: the parameter sets come from the first keyframe, an IDR is a keyframe without the clean-point flag, a stream change sets the output type only",
+   "guards": [
+    {
+     "file": "tests/unit/PushAnnexBTests.cpp",
+     "ci": "veyra_push_annexb_tests",
+     "contains": "H.264: SPS and PPS in order, each behind 00 00 00 01"
+    },
+    {
+     "file": "src/sink/MfVideoEncoder.cpp",
+     "contains": "auto sets=annexb::parameterSets(data,length,hevc_);"
+    },
+    {
+     "file": "src/sink/MfVideoEncoder.cpp",
+     "contains": "if(!renegotiateOutput())return false;"
+    },
+    {
+     "file": "src/engine/LiveRecorder.cpp",
+     "contains": "(parameter sets come with the first keyframe)"
+    },
+    {
+     "file": "src/engine/VideoExportJob.cpp",
+     "contains": "if(!headerWritten&&!writeHeaderIfReady()){"
+    }
+   ],
+   "needs_hardware": "an Intel graphics card recording or exporting"
+  },
+  {
+   "id": "F104",
+   "what": "A window Windows refuses to capture on the engine's thread is tried once more on a single-threaded apartment",
+   "guards": [
+    {
+     "file": "src/source/ScreenCaptureSource.cpp",
+     "contains": "made=createCaptureItemOnSta(window,monitor,p.item);"
+    }
+   ],
+   "needs_hardware": "Windows with a window whose capture item is refused on a multithreaded apartment"
+  },
+  {
+   "id": "F105",
+   "what": "Native mode (4.7): PushFPS Native's files are read and written as PushFPS Native does (one shared list of games, each game's settings, keys PushFPS does not know kept), a game with an anti-cheat or Steam's VAC can never be installed into from the page, online play needs the player's word to play offline, and the package is pinned by SHA-256",
+   "guards": [
+    {
+     "file": "tests/unit/PushNativeFilesTests.cpp",
+     "ci": "veyra_push_native_files_tests",
+     "contains": "keys PushFPS does not know are kept"
+    },
+    {
+     "file": "tests/unit/PushNativeFilesTests.cpp",
+     "ci": "veyra_push_native_files_tests",
+     "contains": "a path with a line break is never written"
+    },
+    {
+     "file": "tests/qml/quick/tst_push_native.qml",
+     "contains": "function test_a_game_with_valve_anti_cheat_is_never_installed()"
+    },
+    {
+     "file": "tests/qml/quick/tst_push_native.qml",
+     "contains": "function test_online_play_needs_the_word_to_play_offline()"
+    },
+    {
+     "file": "packaging/Install-PushFPS.ps1",
+     "contains": "if ((Get-FileSha256 $nativeZip) -ine $NativeSha256) {"
+    },
+    {
+     "file": "src/ui/PushNativeMode.cpp",
+     "contains": "--check"
+    }
+   ],
+   "needs_hardware": "a Windows PC with PushFPS installed by its installer, a real single-player game and a Steam library"
   }
  ]
 }

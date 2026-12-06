@@ -28,7 +28,7 @@ Nothing changes on the console or in the game: you need a capture card and a gra
 
 <sub>Built on <a href="https://github.com/Likely7/Veyra-NRVideo">Veyra</a> by Likely7 · ANR frame generation by <a href="https://apexcompute.com">Apex Compute</a></sub>
 
-<sub>Questions, setups and clips: <a href="https://discord.gg/N88znNpSgC">join the PushFPS Discord</a></sub>
+<sub>Questions, setups and clips: <a href="https://discord.gg/N88znNpSgC">join the PushFPS Discord</a> · PC games: <a href="#native-mode-pc-games-with-pushfps-native">Native mode</a> with <a href="https://github.com/DosukaSOL/PushFPS-Native">PushFPS Native</a></sub>
 
 <br>
 
@@ -364,6 +364,10 @@ with the controller and aim with the mouse once you're out of the car.
   through Remote Play. Pair your PS5 once under *PS5 streaming*, then turn on *Control the PS5 through Remote
   Play* in the capture card window. While something is missing, the *Mouse and keyboard* row says what and
   offers the button that fixes it.
+
+**Controller buttons**: put your controller's buttons on other buttons (quick setup, *Controller buttons*): pick
+the button each one should press, or nothing, or swap ✕ and ○ with one press. It works on the same three ways
+of playing as the mouse and keyboard; the PS button and the sticks always stay where they are.
 
 **PS5 voice chat**: turn on *PC microphone* in the PS5 window and your microphone (the one chosen in
 *Settings → Recording*) joins party and game chat. **F2** mutes and unmutes it, also while the console has
@@ -966,6 +970,31 @@ translated subtitles** on Windows 11: what is said is read by Windows' live capt
 picture, with a model that runs on your PC unless you choose an online engine. A translated line stays for a
 time you choose after its original ended (1.5 seconds unless you change it), so there is time to read it.
 
+## Native mode: PC games with PushFPS Native
+
+[PushFPS Native](https://github.com/DosukaSOL/PushFPS-Native) is the PushFPS family's tool for games on your
+PC: frame generation (2X, 3X, 4X), Native HDR for SDR games, sharpening and a live in-game menu
+(**Ctrl+Shift+N**) for single-player **Direct3D 11 and 12** games. It is free and open source, and since 4.7 it
+can be set up from inside PushFPS:
+
+- **Get it** when you install PushFPS (the installer asks), or later in **Settings → Components and licences →
+  PushFPS Native → Download and install**. It is about 1 MB, downloaded from PushFPS Native's own GitHub
+  release and checked against the SHA-256 that this PushFPS release pins.
+- **Native mode** then appears in the sidebar: add a game (the program that starts it), install or remove
+  PushFPS Native there, and set frame generation, pacing, the frame rate limit, Native HDR, sharpening and
+  the frame rate readout for each game. PushFPS Native's own app shows the same list and settings.
+
+> [!WARNING]
+> **Single-player games without anti-cheat only.** PushFPS Native runs inside the game's own process, which
+> is exactly what anti-cheat software looks for, and it cannot tell a frame rate tool from a cheat: in a game
+> with anti-cheat, or in any online game, an account can be banned, and some bans are permanent. Native mode
+> uses PushFPS Native's own checks: it refuses games with an anti-cheat, and for Steam games it reads Steam's
+> record of the game on your PC and refuses games Steam lists with Valve Anti-Cheat or as multiplayer only;
+> a single-player game with online play needs your word that you play it offline.
+
+The console features above are unchanged: Native mode is a page of its own, there only when the package is
+installed.
+
 ## Read the text on the picture
 
 A menu in another language, a line of dialogue you want to look up: press **F4** (or *Settings → Playback → Read
@@ -1066,6 +1095,7 @@ the window.</sub>
 | Monster Capture Card | Reported working by a user (PS5 over USB 3.0, RTX 2080 SUPER) |
 | Magewell Pro Capture HDMI 4K Plus LT | Reported working by a user (PS5 Pro over PCIe, RTX 5090) |
 | UGREEN 15389 (CM629) | Reported working by a user (PS5 at 1080p60 over USB 3.2, RTX 4070 SUPER) |
+| UGREEN 25854 | Reported working by a user (PS5 at 1080p60 over USB 3.2, RTX 4060; MJPEG at 60 FPS, the uncompressed format only goes up to 10 FPS) |
 | Benfei Video/Audio Capture Card | Reported working by a user (PS5 at 1080p60, RTX 4060; no HDR, sound sometimes only after switching the PS5's resolution) |
 
 Any card that Windows shows as a camera and that sends uncompressed 1080p60 or 4K60 should work. The quick
@@ -1405,7 +1435,9 @@ PushFPS is built on **[Veyra](https://github.com/Likely7/Veyra-NRVideo)** by
 project; Veyra's engine, capture support and streaming sources are still at its core. PushFPS 4.1 is built on
 Veyra 2.2.0, which brought the virtual camera, Dolby Vision, live translated subtitles, streams over RTP and
 UDP with timeshift, and the finer scaling to the window; the quick tour's spotlight and the way a recording is
-cut into parts at a keyframe (4.2) come from it too. Likely7 is on
+cut into parts at a keyframe (4.2) come from it too. PushFPS 4.6 takes the Xbox controller fix, the USB sound
+timing and the virtual camera's safer setup from Veyra 2.2.2, and 4.6.1 the capture sound, Intel recording and
+virtual camera fixes from Veyra 2.2.4. Likely7 is on
 [X](https://x.com/likely2002) and [YouTube](https://www.youtube.com/@Likely7Ai).
 
 ANR frame generation is **[Apex Neural Rendering](https://github.com/apex-compute/ANR)** by

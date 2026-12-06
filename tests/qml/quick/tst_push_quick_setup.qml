@@ -53,6 +53,7 @@ Item {
             veyra.aspectMode = 0
             quick.screenAspectOverride = 0
             veyra.audioSyncMode = 0; veyra.audioSyncLive = false; veyra.audioCompensationMs = 0
+            veyra.running = false; quick.windowedOverride = -1
         }
         function cleanup() { init() }
         function control(name) { const c = findChild(quick, name); verify(c !== null, name); return c }
@@ -245,6 +246,27 @@ Item {
             compare(page, "kbm", "the layout opens in its own window")
             sw.toggled(false)
             verify(JSON.parse(veyra.preferences.pushKbm).on === false)
+        }
+        // 4.6 (issue 47): the controller's buttons on other buttons, a row under the keyboard's.
+        function test_controller_buttons_row_switches_and_opens_its_window() {
+            const row = control("pushfps-padremap-row"), sw = control("pushfps-padremap")
+            verify(quick.sectionItems.find(s => s.sectionId === "setup").holds("pushfps-padremap-row"), "it stands in the console and game section")
+            verify(!sw.checked, "off until switched on")
+            compare(row.hint, qsTr("把手柄上的按键换到别的按键上：主机收到的是换过的按键"))
+            sw.toggled(true)
+            compare(JSON.parse(veyra.preferences.pushPadRemap).on, true)
+            compare(row.hint, qsTr("还没有换任何按键"))
+            veyra.setPreference("pushPadRemap", JSON.stringify({ on: true, map: { cross: "circle", circle: "cross" } }))
+            compare(row.hint, qsTr("已换 %1 个按键").arg(2))
+            let page = ""
+            const opened = function(p) { page = p }
+            veyra.navigate.connect(opened)
+            control("pushfps-padremap-edit").clicked()
+            veyra.navigate.disconnect(opened)
+            compare(page, "padremap", "the layout opens in its own window")
+            sw.toggled(false)
+            const saved = JSON.parse(veyra.preferences.pushPadRemap)
+            verify(saved.on === false && saved.map.cross === "circle", "switched off, the layout is kept")
         }
         // 4.5.7: a capture card alone cannot press anything on the console; the row says so and the row under it
         // switches on PS5 controller control (or opens PS5 streaming to pair the PS5 first).
@@ -1426,6 +1448,81 @@ Item {
             // A value that is no number, or out of range, is no trim or the nearest end.
             veyra.preferences = ({ pushAudioTrimMs: "abc" }); compare(row.trim, 0)
             veyra.preferences = ({ pushAudioTrimMs: 9000 }); compare(row.trim, 250)
+        }
+
+        function test_lowest_latency_tears_with_frame_generation_off_and_follows_it() {
+            // An AMD card on a FreeSync screen, display sync Automatic, frame generation off.
+            veyra.nvidiaLowLatencyAvailable = false; veyra.fgLowQueue = false; veyra.vrrState = 2
+            veyra.displaySync = 2; veyra.variableRefresh = false; veyra.outputRateMode = 0
+            const sw = control("pushfps-lowest-latency")
+            sw.toggled(true)
+            compare(veyra.fgLowQueue, true)
+            compare(veyra.displaySync, 0, "frame generation off: tearing, no wait for a refresh")
+            verify(quick.lowestLatency && sw.checked)
+            verify(quick.lowestLatencyWanted)
+            // FreeSync supported but switched off (level 2): the hint says the picture can tear;
+            // switched on (level 3) it says nothing tears inside the VRR range.
+            verify(quick.lowestLatencyHint.indexOf("画面可能撕裂") >= 0, quick.lowestLatencyHint)
+            veyra.vrrState = 3
+            verify(quick.lowestLatencyHint.indexOf("可变刷新范围内不撕裂") >= 0, quick.lowestLatencyHint)
+            veyra.vrrState = 2
+            // Frame generation switched on while it is on: smooth frame pacing with VRR.
+            veyra.fgMultiplier = 2
+            compare(veyra.displaySync, 1); compare(veyra.variableRefresh, true); compare(veyra.outputRateMode, 1)
+            verify(quick.lowestLatency)
+            // And off again: tearing again.
+            veyra.fgEnabled = false
+            compare(veyra.displaySync, 0)
+            verify(quick.lowestLatency)
+            sw.toggled(false)
+            compare(veyra.displaySync, 2, "restored"); compare(veyra.variableRefresh, false); compare(veyra.outputRateMode, 0)
+            verify(!quick.lowestLatencyWanted)
+            // Off, frame generation no longer moves the sync.
+            veyra.fgMultiplier = 2
+            compare(veyra.displaySync, 2)
+            veyra.fgEnabled = false
+            // No variable refresh, frame generation switched on while it is on: the sync from before.
+            veyra.vrrState = 0
+            sw.toggled(true)
+            compare(veyra.displaySync, 0)
+            veyra.fgMultiplier = 2
+            compare(veyra.displaySync, 2, "no VRR with frame generation: sync from before, no tearing")
+            sw.toggled(false)
+            veyra.fgEnabled = false
+            veyra.vrrState = 0
+        }
+
+        function test_lowest_latency_says_a_window_adds_a_refresh() {
+            // Nothing playing: no word about the window.
+            veyra.nvidiaLowLatencyAvailable = false; veyra.fgLowQueue = false; veyra.vrrState = 2
+            veyra.displaySync = 2; veyra.variableRefresh = false; veyra.outputRateMode = 0
+            veyra.displayRefreshHz = 165
+            quick.windowedOverride = 1
+            verify(!quick.playsInWindow)
+            compare(quick.lowestLatencyHint, "一键减少等待：画质、补帧和 AI 增强都不变")
+            // Playing in a window, switch off: the short line, then what the window costs at 165 Hz (two refreshes, 12 ms).
+            veyra.running = true
+            verify(quick.playsInWindow)
+            verify(quick.lowestLatencyHint.indexOf("一键减少等待：画质、补帧和 AI 增强都不变。") === 0, quick.lowestLatencyHint)
+            verify(quick.lowestLatencyHint.indexOf("约 12 毫秒") >= 0, quick.lowestLatencyHint)
+            // Switch on (it would go full screen; here the window stays): the note follows the switch's own line.
+            const sw = control("pushfps-lowest-latency")
+            sw.toggled(true)
+            verify(quick.lowestLatency)
+            verify(quick.lowestLatencyHint.indexOf("画面可能撕裂") >= 0, quick.lowestLatencyHint)
+            verify(quick.lowestLatencyHint.indexOf("桌面合成") >= 0, quick.lowestLatencyHint)
+            // Full screen: nothing about the window.
+            quick.windowedOverride = 0
+            verify(!quick.playsInWindow)
+            compare(quick.lowestLatencyHint.indexOf("桌面合成"), -1)
+            // Read from the card's own window: the test window is not full screen, so it counts as a window.
+            quick.windowedOverride = -1
+            compare(quick.playsInWindow, quick.Window.window !== null && quick.Window.window.visibility !== Window.FullScreen)
+            // A screen whose rate is not known: the note without a number.
+            quick.windowedOverride = 1; veyra.displayRefreshHz = 0
+            verify(quick.lowestLatencyHint.indexOf("最多多等两次刷新；") >= 0, quick.lowestLatencyHint)
+            sw.toggled(false)
+            veyra.vrrState = 0
         }
 
         function test_lowest_latency_one_tap_keeps_quality_and_restores() {

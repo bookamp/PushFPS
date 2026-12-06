@@ -6,6 +6,7 @@
 // timers of those three sessions (RemotePlay.cpp) and to the interface (PushKbmDialog.qml).
 #include "../QmlPlayerBridge_p.h"
 #include "veyra/ui/PushKbmCapture.h"
+#include "veyra/remoteplay/PushPadRemap.h"
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -61,6 +62,30 @@ QVariantMap mapVariant(const kbm::Map& m) {
     return out;
 }
 
+#ifdef VEYRA_ENABLE_REMOTEPLAY
+// {"on": true, "map": {"cross": "circle", "create": "none", ...}}: only the controls that are moved. Anything
+// else in the text (an unknown name, a wrong type) is left out, and a map with no valid entry moves nothing.
+remoteplay::padremap::Map padRemapFromJson(const QString& text) {
+    namespace pr = remoteplay::padremap;
+    pr::Map m;
+    if (text.isEmpty() || text.size() > 4096) return m;
+    const auto doc = QJsonDocument::fromJson(text.toUtf8());
+    if (!doc.isObject()) return m;
+    const auto o = doc.object();
+    m.on = o.value(QStringLiteral("on")).toBool(false);
+    const auto map = o.value(QStringLiteral("map")).toObject();
+    for (auto it = map.begin(); it != map.end(); ++it) {
+        const int from = pr::indexOf(it.key().toStdString());
+        if (from < 0 || !it.value().isString()) continue;
+        const auto target = it.value().toString().toStdString();
+        if (target == "none") m.to[std::size_t(from)] = pr::kNothing;
+        else if (const int to = pr::indexOf(target); to >= 0) m.to[std::size_t(from)] = std::uint8_t(to);
+    }
+    m.clean();
+    return m;
+}
+#endif
+
 } // namespace
 
 void QmlPlayerBridge::setupKbm() {
@@ -89,12 +114,20 @@ void QmlPlayerBridge::setupKbm() {
 void QmlPlayerBridge::pushApplyKbm() {
 #ifdef VEYRA_ENABLE_REMOTEPLAY
     auto& i = *impl_;
+    // PushFPS 4.6: the controller's buttons on other buttons (pref pushPadRemap, remoteplay/PushPadRemap.h): read here
+    // with the keyboard's settings, since both act on the same controller poll (kbmMix).
+    i.padRemap = padRemapFromJson(i.prefs.value(QStringLiteral("pushPadRemap")).toString());
     if (!i.kbm) return;
     const kbm::Settings s = settingsFromJson(i.prefs.value(QStringLiteral("pushKbm")).toString());
     i.kbm->setSettings(s);
     i.kbmReleaseName = ui::PushKbmCapture::inputName(i.kbm->settings().release);
     veyra::log::info("kbm", std::format("settings on={} sens={} vertical={} deadzone={} curve={} invert={}",
                                         s.on, s.sensitivity, s.verticalPercent, s.deadzonePercent, s.curvePercent, s.invertY));
+    {
+        int moved = 0;
+        for (int c = 0; c < remoteplay::padremap::kCount; ++c) moved += i.padRemap.to[std::size_t(c)] != c;
+        veyra::log::info("pad-remap", std::format("on={} moved={}", i.padRemap.on, moved));
+    }
 #endif
     refreshKbmState();
 }

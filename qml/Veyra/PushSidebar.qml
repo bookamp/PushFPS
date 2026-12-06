@@ -32,6 +32,12 @@ Rectangle {
         { id: "set",   icon: "settings", label: qsTr("设置") }
     ]
 
+    // PushFPS 4.7: Native mode, right after the home page, only while PushFPS Native is installed (Main.qml).
+    property bool nativeShown: false
+    readonly property var shownEntries: nav.nativeShown && nav.entries.length > 0
+        ? [nav.entries[0], { id: "native", icon: "monitor", label: qsTr("Native 模式") }].concat(nav.entries.slice(1))
+        : nav.entries
+
     color: Theme.card
     bottomLeftRadius: Theme.rWindow
 
@@ -111,7 +117,7 @@ Rectangle {
         anchors.bottomMargin: 10
         spacing: 4
         Repeater {
-            model: nav.entries
+            model: nav.shownEntries
             delegate: Entry {
                 required property var modelData
                 objectName: "pushfps-nav-" + modelData.id

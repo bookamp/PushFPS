@@ -9,6 +9,7 @@ import "PushCompareClip.js" as CompareClip
 import "PushCrop.js" as Crop
 import "PushUpscale.js" as Upscale
 import "PushKbm.js" as Kbm
+import "PushPadRemap.js" as PadRemap
 
 // PushFPS quick setup: the choices most console players make, above the detailed
 // controls. Every control here only sets existing settings (frame generation on/off,
@@ -56,32 +57,86 @@ VGroup {
     // extra refresh), and on a G-SYNC/FreeSync screen smooth frame pacing with variable refresh
     // (no tearing, no skipped frames, almost no wait below the refresh rate). Frame generation,
     // AI enhancement, HUD lock and pacing repair stay as they are. Turning it off restores what
-    // was set before (preference pushLowestLatency: the saved values as JSON).
+    // was set before (preference pushLowestLatency: the saved values as JSON, with `on` while
+    // the switch is on).
+    // With frame generation off, display sync is Tearing instead: every captured frame is
+    // presented with DXGI_PRESENT_ALLOW_TEARING and never waits for a refresh or for the latency
+    // object (VideoPresenter paces only explicit Vsync). Measured on a 4K 165 Hz screen whose
+    // FreeSync is switched off (vrrState 2) with a 60 FPS capture (RX 9070 XT, clean install,
+    // PresentMon, 28 November 2026): Present to screen 3.9 ms p50 / 6.6 ms p95 with smooth pacing
+    // (V-Sync at the fixed refresh), 0.8 ms / 0.9 ms with tearing (Independent Flip in both). On a
+    // FreeSync / G-SYNC
+    // screen in full screen a tearing present inside the VRR range does not tear (Microsoft
+    // documents VRR through the tearing flag); on a fixed-refresh screen it can. With frame
+    // generation on it stays smooth frame pacing (generated frames need even spacing), and the
+    // sync follows frame generation being switched while this is on (fgSyncFollow below).
     readonly property bool vrrCapable: Number(veyra.vrrState || 0) >= 2
+    readonly property bool lowestLatencyWanted: {
+        try { return JSON.parse(String(veyra.preferences.pushLowestLatency || "{}")).on === true } catch (e) { return false }
+    }
+    readonly property bool lowestLatencySync: veyra.fgEnabled !== true
+        ? veyra.displaySync === 0
+        : (!quick.vrrCapable || (quick.smoothPacing && veyra.variableRefresh === true))
     readonly property bool lowestLatency: (veyra.nvidiaLowLatencyAvailable === true ? Number(veyra.nvidiaLowLatency || 0) > 0 : veyra.fgLowQueue === true)
         && veyra.preferences.pushAutoFullscreen === true
-        && (!quick.vrrCapable || (quick.smoothPacing && veyra.variableRefresh === true))
+        && quick.lowestLatencySync
+    function savedLowestLatency() {
+        let saved = null
+        try { saved = JSON.parse(String(veyra.preferences.pushLowestLatency || "")) } catch (e) { saved = null }
+        return saved && typeof saved === "object" ? saved : null
+    }
+    // The display sync lowest latency asks for with frame generation as it is now.
+    function applyLowestLatencySync() {
+        if (veyra.fgEnabled !== true) {
+            veyra.displaySync = 0
+        } else if (quick.vrrCapable) {
+            quick.setSmoothPacing(true)
+        } else {
+            // Frame generation on, no variable refresh: the sync that was set before (it was
+            // left alone before 4.6 too, so nothing tears with generated frames).
+            const saved = quick.savedLowestLatency()
+            if (saved && typeof saved.display === "number" && typeof saved.rate === "number") {
+                veyra.displaySync = saved.display
+                veyra.variableRefresh = saved.vrr === true
+                veyra.outputRateMode = saved.rate
+            }
+        }
+    }
+    Connections {
+        target: veyra
+        function onFgEnabledChanged() {
+            if (!quick.lowestLatencyWanted) return
+            // Without VRR, frame generation on asks for no sync of its own, so only the tearing
+            // this switch set is put back.
+            if (veyra.fgEnabled === true && !quick.vrrCapable && veyra.displaySync !== 0) return
+            if (veyra.fgEnabled !== true && veyra.displaySync === 0) return
+            quick.applyLowestLatencySync()
+            veyra.logUi("push-latency", "lowest latency follows frame generation fg=" + (veyra.fgEnabled === true) + " displaySync=" + veyra.displaySync)
+        }
+    }
     function setLowestLatency(on) {
         const nvidia = veyra.nvidiaLowLatencyAvailable === true
         if (on) {
             veyra.setPreference("pushLowestLatency", JSON.stringify({
+                on: true,
                 nvidia: Number(veyra.nvidiaLowLatency || 0), queue: veyra.fgLowQueue === true,
                 fullscreen: veyra.preferences.pushAutoFullscreen === true, display: veyra.displaySync,
                 vrr: veyra.variableRefresh === true, rate: veyra.outputRateMode }))
             if (nvidia) veyra.nvidiaLowLatency = 1
             else veyra.fgLowQueue = true
             veyra.setPreference("pushAutoFullscreen", true)
-            if (quick.vrrCapable) quick.setSmoothPacing(true)
+            quick.applyLowestLatencySync()
             // Full screen on connect only acts at the next connection; with a picture playing the
             // window goes full screen now (Main.qml leaves it alone when it already is), or the
             // switch seems to do nothing (a report after 4.5.0).
             if (veyra.running === true) veyra.navigate("fullscreen")
-            veyra.logUi("push-latency", "lowest latency on nvidia=" + nvidia + " vrr=" + quick.vrrCapable + " playing=" + (veyra.running === true))
+            veyra.logUi("push-latency", "lowest latency on nvidia=" + nvidia + " vrr=" + quick.vrrCapable + " fg=" + (veyra.fgEnabled === true) + " displaySync=" + veyra.displaySync + " playing=" + (veyra.running === true))
             return
         }
-        let saved = null
-        try { saved = JSON.parse(String(veyra.preferences.pushLowestLatency || "")) } catch (e) { saved = null }
-        if (!saved || typeof saved !== "object") saved = { nvidia: 0, queue: false, fullscreen: false }
+        let saved = quick.savedLowestLatency()
+        if (!saved) saved = { nvidia: 0, queue: false, fullscreen: false }
+        saved.on = false
+        veyra.setPreference("pushLowestLatency", JSON.stringify(saved))
         if (nvidia) veyra.nvidiaLowLatency = Number(saved.nvidia || 0) > 0 ? 1 : 0
         else veyra.fgLowQueue = saved.queue === true
         veyra.setPreference("pushAutoFullscreen", saved.fullscreen === true)
@@ -92,14 +147,39 @@ VGroup {
         }
         veyra.logUi("push-latency", "lowest latency off (previous settings restored)")
     }
+    // In a window the desktop compositor (DWM) composes the picture at a refresh and shows it at the next,
+    // so a frame waits up to two refreshes more; full screen with nothing on top lets Windows flip it
+    // straight to the screen. Measured with a 60 FPS capture on a 4K 165 Hz screen (RX 9070 XT, clean
+    // install, PresentMon, 28 November 2026): Present to screen 11.8 to 13.0 ms p50 in a window (Composed:
+    // Flip, with or without Lowest latency), 0.87 ms full screen with Lowest latency (Independent Flip):
+    // two refreshes of 6.1 ms. A card that is in no window (its page is not shown, as the home page in full
+    // screen) is not in a window either. windowedOverride is for tests: -1 reads the window, 0 full screen,
+    // 1 a window.
+    property int windowedOverride: -1
+    readonly property bool playsInWindow: veyra.running === true
+        && (quick.windowedOverride >= 0 ? quick.windowedOverride === 1
+                                        : (quick.Window.window !== null && quick.Window.window.visibility !== Window.FullScreen))
+    readonly property string windowCompositionNote: {
+        if (!quick.playsInWindow) return ""
+        const hz = Number(veyra.displayRefreshHz || 0)
+        return hz > 0 ? qsTr("在窗口中播放时，Windows 桌面合成会让每帧最多多等两次刷新（约 %1 毫秒）；全屏可以省掉。").arg((2000 / hz).toFixed(0))
+                      : qsTr("在窗口中播放时，Windows 桌面合成会让每帧最多多等两次刷新；全屏可以省掉。")
+    }
     readonly property string lowestLatencyHint: {
+        const window = quick.windowCompositionNote
         const ms = Number(quick.liveStats.latencyMs || 0)
         const now = ms > 0 ? qsTr("现在电脑处理延迟 %1 毫秒。").arg(ms.toFixed(0)) : ""
         const capture = Number(quick.liveStats.captureFps || 0)
         const tip = capture > 0 && capture < 100 && (quick.consoleId === "ps5" || quick.consoleId === "ps5pro" || quick.consoleId === "xbox")
                   ? qsTr("主机输出 120 Hz 时每帧还能早约 8 毫秒到达。") : ""
-        if (!quick.lowestLatency) return qsTr("一键减少等待：画质、补帧和 AI 增强都不变")
-        return now + (quick.vrrCapable ? qsTr("单帧队列、全屏、可变刷新已开启。") : qsTr("单帧队列和全屏已开启；屏幕不支持可变刷新，帧同步保持不变以免画面撕裂。")) + tip
+        if (!quick.lowestLatency) return window ? qsTr("一键减少等待：画质、补帧和 AI 增强都不变。") + window
+                                                : qsTr("一键减少等待：画质、补帧和 AI 增强都不变")
+        if (veyra.fgEnabled !== true)
+            // Level 3 or more: VRR can run (FreeSync / G-SYNC switched on); level 2 is a screen
+            // that supports it with it switched off, where a tearing present does tear.
+            return now + (Number(veyra.vrrState || 0) >= 3 ? qsTr("单帧队列和全屏已开启；补帧关闭时每帧一到就显示，不等屏幕刷新，可变刷新范围内不撕裂。")
+                                           : qsTr("单帧队列和全屏已开启；补帧关闭时每帧一到就显示，不等屏幕刷新，画面可能撕裂。")) + window + tip
+        return now + (quick.vrrCapable ? qsTr("单帧队列、全屏、可变刷新已开启。") : qsTr("单帧队列和全屏已开启；屏幕不支持可变刷新，帧同步保持不变以免画面撕裂。")) + window + tip
     }
     objectName: "pushfps-quick-setup"
     // Home shows the short form: no low-latency row and no intro line.
@@ -1260,6 +1340,30 @@ VGroup {
             objectName: "pushfps-kbm-fix-row"
             switchedOn: kbmRow.cfg.on
             kbmState: kbmRow.kbmState
+        }
+        // PushFPS 4.6: the controller's buttons on other buttons (PushPadRemapDialog.qml, issue 47).
+        VRow {
+            id: padRemapRow
+            objectName: "pushfps-padremap-row"
+            readonly property var cfg: PadRemap.config(String(veyra.preferences.pushPadRemap || ""))
+            label: qsTr("手柄按键")
+            help: qsTr("PS 键、摇杆和触控板上的手指保持不变。用于 PS5 远程游玩、开着“用远程游玩控制 PS5”的采集卡，以及 Xbox 串流。")
+            hint: !padRemapRow.cfg.on ? qsTr("把手柄上的按键换到别的按键上：主机收到的是换过的按键")
+                 : PadRemap.moved(padRemapRow.cfg) > 0 ? qsTr("已换 %1 个按键").arg(PadRemap.moved(padRemapRow.cfg)) : qsTr("还没有换任何按键")
+            hintBelow: true
+            RowLayout {
+                spacing: 8
+                VButton {
+                    objectName: "pushfps-padremap-edit"
+                    text: qsTr("更改")
+                    onClicked: veyra.navigate("padremap")
+                }
+                VSwitch {
+                    objectName: "pushfps-padremap"
+                    checked: padRemapRow.cfg.on
+                    onToggled: v => veyra.setPreference("pushPadRemap", PadRemap.text(PadRemap.withOn(padRemapRow.cfg, v)))
+                }
+            }
         }
     }
     PushSection {

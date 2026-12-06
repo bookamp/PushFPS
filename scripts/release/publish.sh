@@ -101,6 +101,9 @@ OpenSSL, Opus, SDL3, libdatachannel and the other static libraries) are in the a
 *streaming-source* archive.
 NOTES
 # What's new for this tag, written in the repository (packaging/release-notes/<tag>.md).
+if [ -f "packaging/FORK_NOTES.md" ] && { [ ! -f "packaging/release-notes/$TAG.md" ] || ! grep -q "Fork " "packaging/release-notes/$TAG.md"; }; then
+  { cat "packaging/FORK_NOTES.md"; echo; cat notes.md; } > notes-full.md && mv notes-full.md notes.md
+fi
 if [ -f "packaging/release-notes/$TAG.md" ]; then
   { cat "packaging/release-notes/$TAG.md"; echo; cat notes.md; } > notes-full.md && mv notes-full.md notes.md
 fi

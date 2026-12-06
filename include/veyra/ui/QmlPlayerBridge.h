@@ -237,6 +237,9 @@ class QmlPlayerBridge : public QObject {
     Q_PROPERTY(QObject* moonlight READ moonlightModel CONSTANT)
     // Xbox home streaming (unofficial): sign-in, consoles and stream state; null without Xbox support.
     Q_PROPERTY(QObject* xbox READ xboxModel CONSTANT)
+    // PushFPS 4.7: Native mode, PushFPS Native set up from inside PushFPS (ui/PushNativeMode.h). Always an object;
+    // its `installed` says whether the package is in <PushFPS folder>\native (the page exists only then).
+    Q_PROPERTY(QObject* pushNative READ pushNativeModel CONSTANT)
     Q_PROPERTY(bool moonlightCaptured READ moonlightCaptured NOTIFY moonlightUiChanged)
     Q_PROPERTY(bool moonlightStatsVisible READ moonlightStatsVisible WRITE setMoonlightStatsVisible NOTIFY moonlightUiChanged)
 
@@ -910,6 +913,7 @@ public:
     Q_INVOKABLE QStringList pushKbmControls() const;
     QVariantMap pushKbm() const;
     QVariantMap pushDiscord() const;
+    QObject* pushNativeModel() const;
     QString remotePlayHost() const;
     void setRemotePlayHost(const QString& value);
     QString remotePlayPin() const;

@@ -36,6 +36,8 @@ var cards = [
       note: "Reported working by a user: PS5 over USB 3.0 with an RTX 2080 SUPER (PushFPS 4.5.4)." },
     { name: "UGREEN 15389 (CM629)", match: ["15389", "cm629"], status: "reported",
       note: "Reported working by a user: PS5 at 1080p60 YUY2 over USB 3.2 with an RTX 4070 SUPER." },
+    { name: "UGREEN 25854", match: ["25854"], status: "reported",
+      note: "Reported working by a user: PS5 at 1080p60 over USB 3.2 with an RTX 4060 (PushFPS 4.5.8). At 60 FPS this card sends only MJPEG; its uncompressed format goes up to 10 FPS, so MJPEG at 60 FPS is the right choice." },
     { name: "Benfei Video/Audio Capture Card", match: ["benfei"], status: "reported",
       note: "Reported working by a user: PS5 at 1080p60 YUY2 with an RTX 4060 (PushFPS 4.5.7). No HDR; the sound sometimes only came after switching the PS5's video resolution back and forth." },
     { name: "Elgato 4K Pro / 4K60 Pro", match: ["4k pro", "4k60 pro"], status: "untested", note: "" },

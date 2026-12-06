@@ -32,7 +32,8 @@ std::filesystem::path modules(){
 bool machineRegistered(){
     for(bool x86:{false,true}){
         const auto path=virtualcam::registeredModule(x86,true);std::error_code ec;
-        if(path.empty()||!std::filesystem::is_regular_file(path,ec))return false;
+        // PushFPS 4.6: the device entry too, or a half-written registration counts as installed.
+        if(path.empty()||!std::filesystem::is_regular_file(path,ec)||!virtualcam::registeredDeviceEntry(HKEY_LOCAL_MACHINE,x86))return false;
     }
     return true;
 }

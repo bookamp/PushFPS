@@ -2,7 +2,7 @@ name: sync-upstream
 
 on:
   schedule:
-    - cron: '17 */6 * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -71,14 +71,60 @@ jobs:
           upstream_sha=$(git rev-parse --short upstream/main)
           if ! git merge --no-edit -m "chore(sync): merge upstream DosukaSOL/PushFPS (${upstream_sha}) [skip ci]" upstream/main; then
             conflicts=$(git diff --name-only --diff-filter=U || true)
-            git merge --abort || true
-            printf -v body 'Automatic merge of `DosukaSOL/PushFPS@%s` into `main` failed due to merge conflicts.\n\nConflicting files:\n```\n%s\n```\n\nRun: %s/actions/runs/%s\n' \
-              "$upstream_sha" \
-              "${conflicts:-<unknown>}" \
-              "${{ github.server_url }}/${{ github.repository }}" \
-              "${{ github.run_id }}"
-            open_or_skip_issue "[sync-conflict] Upstream DosukaSOL/PushFPS merge conflict" "$body"
-            exit 1
+            if [ "$conflicts" = "i18n/catalog.json" ]; then
+              echo "Resolving i18n/catalog.json-only merge conflict automatically..."
+              if python3 -B - <<'PYEOF'
+          import json, subprocess, sys
+          ours = { (e['zh'], e.get('ctx', '')): e for e in json.loads(subprocess.check_output(['git', 'show', ':2:i18n/catalog.json'])).get('entries', []) }
+          theirs = json.loads(subprocess.check_output(['git', 'show', ':3:i18n/catalog.json'])).get('entries', [])
+          merged = { (e['zh'], e.get('ctx', '')): dict(e) for e in theirs }
+          for k, v in ours.items():
+              if k not in merged:
+                  merged[k] = dict(v)
+              else:
+                  for lang, text in v.items():
+                      if lang not in ('zh', 'ctx', 'src') and text and not merged[k].get(lang):
+                          merged[k][lang] = text
+          with open('i18n/catalog.json', 'w', encoding='utf-8') as f:
+              json.dump({'entries': list(merged.values())}, f, ensure_ascii=False, indent=1)
+              f.write('\n')
+          PYEOF
+              then
+                python3 -B scripts/i18n/extract.py > /dev/null
+                out=$(python3 -B scripts/i18n/extract.py --check)
+                echo "$out"
+                if echo "$out" | grep -qE "dropped=\[\] missing=\{('[^']+': 0(, )?)+\} placeholder problems=0"; then
+                  git add i18n/catalog.json
+                  git commit --no-edit -m "chore(sync): merge upstream DosukaSOL/PushFPS (${upstream_sha}) [skip ci]"
+                else
+                  git merge --abort || true
+                  printf -v body 'Automatic resolution of `i18n/catalog.json` during merge of `DosukaSOL/PushFPS@%s` left missing/invalid translations.\n\n`extract.py --check` output:\n```\n%s\n```\n\nRun: %s/actions/runs/%s\n' \
+                    "$upstream_sha" \
+                    "$out" \
+                    "${{ github.server_url }}/${{ github.repository }}" \
+                    "${{ github.run_id }}"
+                  open_or_skip_issue "[sync-conflict] Upstream DosukaSOL/PushFPS catalog conflict" "$body"
+                  exit 1
+                fi
+              else
+                git merge --abort || true
+                printf -v body 'Automatic merge of `DosukaSOL/PushFPS@%s` failed parsing `i18n/catalog.json` conflict.\n\nRun: %s/actions/runs/%s\n' \
+                  "$upstream_sha" \
+                  "${{ github.server_url }}/${{ github.repository }}" \
+                  "${{ github.run_id }}"
+                open_or_skip_issue "[sync-conflict] Upstream DosukaSOL/PushFPS merge conflict" "$body"
+                exit 1
+              fi
+            else
+              git merge --abort || true
+              printf -v body 'Automatic merge of `DosukaSOL/PushFPS@%s` into `main` failed due to merge conflicts.\n\nConflicting files:\n```\n%s\n```\n\nRun: %s/actions/runs/%s\n' \
+                "$upstream_sha" \
+                "${conflicts:-<unknown>}" \
+                "${{ github.server_url }}/${{ github.repository }}" \
+                "${{ github.run_id }}"
+              open_or_skip_issue "[sync-conflict] Upstream DosukaSOL/PushFPS merge conflict" "$body"
+              exit 1
+            fi
           fi
 
           python3 -B scripts/checks/protected_features.py
@@ -96,7 +142,15 @@ jobs:
           fi
 
           if [ "$DRY_RUN" != "true" ]; then
-            git push origin main
+            if ! push_err=$(git push origin main 2>&1); then
+              printf -v body 'Synced merge commit for `DosukaSOL/PushFPS@%s` failed to push to `origin/main` (verify `UPSTREAM_SYNC_PAT` has both `repo` and `workflow` scopes).\n\nError:\n```\n%s\n```\n\nRun: %s/actions/runs/%s\n' \
+                "$upstream_sha" \
+                "$push_err" \
+                "${{ github.server_url }}/${{ github.repository }}" \
+                "${{ github.run_id }}"
+              open_or_skip_issue "[sync-action-needed] sync-upstream push failed" "$body"
+              exit 1
+            fi
           else
             echo "DRY_RUN=true: skipping git push origin main."
           fi

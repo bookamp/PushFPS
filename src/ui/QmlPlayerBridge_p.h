@@ -99,6 +99,7 @@ class QProcess;
 #include "veyra/remoteplay/Discovery.h"
 #include "veyra/remoteplay/ProfileStore.h"
 #include "veyra/remoteplay/PushPairingInput.h"
+#include "veyra/remoteplay/PushPadRemap.h"
 #include "veyra/remoteplay/PushPsnSignIn.h"
 #include <QLocale>
 #include <QNetworkAccessManager>
@@ -109,6 +110,7 @@ class QProcess;
 #ifdef VEYRA_ENABLE_XBOX
 #include "veyra/ui/XboxModel.h"
 #endif
+#include "veyra/ui/PushNativeMode.h"
 #ifdef VEYRA_ENABLE_MOONLIGHT
 #include "veyra/ui/MoonlightInputCapture.h"
 #include "veyra/ui/MoonlightModel.h"
@@ -569,6 +571,18 @@ struct QmlPlayerBridge::Impl {
     QString ps5ControlNoticed;               // state the last notice was shown for
     int ps5ControlTicks = 0;
     bool ps5ControlNoPair = false;           // switched on without a pairing; cleared once pairings exist
+    // PushFPS: the Discord status (bridge/PushDiscord.cpp). The connection exists while the switch is on;
+    // discordState is what pushDiscord() answers. The picture's start time is kept per source, and the game
+    // profile's name is read again only when pushProfiles or pushConsole changes.
+    std::unique_ptr<ui::PushDiscordClient> discord;
+    QVariantMap discordState;
+    std::chrono::steady_clock::time_point discordTickAt{};
+    uint64_t discordSession = 0;
+    int64_t discordStart = 0;
+    QString discordProfilesRead, discordConsoleRead;
+    std::string discordGame;
+    // (Outside the Remote Play block: the Discord status works with any source, and a build without
+    // Remote Play did not compile while these stood inside it.)
 #ifdef VEYRA_ENABLE_REMOTEPLAY
     remoteplay::ControllerInput controller;
     // One SDL pad reader shared by PS5 stream, PS5 手柄控制, PC and Xbox streaming.
@@ -581,6 +595,9 @@ struct QmlPlayerBridge::Impl {
     // state, sent again with the keys when they change between two polls; kbmTarget is the session served.
     std::unique_ptr<ui::PushKbmCapture> kbm;
     remoteplay::ControllerState kbmPad;
+    // PushFPS 4.6: the controller's buttons put on other buttons (remoteplay/PushPadRemap.h, pref pushPadRemap), applied
+    // to every poll before the keyboard and mouse are mixed in. Off unless switched on.
+    remoteplay::padremap::Map padRemap;
     enum class KbmTarget { None, Ps5, Ps5Control, Xbox } kbmTarget = KbmTarget::None;
     std::chrono::steady_clock::time_point kbmMovedSent{};   // the last send of mouse movement alone
     // Switched on and no session takes them: why (remoteplay::kbm::kWaitingIds), shown and said when the
@@ -588,18 +605,9 @@ struct QmlPlayerBridge::Impl {
     remoteplay::kbm::Waiting kbmWaiting = remoteplay::kbm::Waiting::NoSource;
     KbmTarget kbmReadyNoticed = KbmTarget::None;
     std::chrono::steady_clock::time_point kbmWaitNoticeAt{};
-    // PushFPS: the Discord status (bridge/PushDiscord.cpp). The connection exists while the switch is on;
-    // discordState is what pushDiscord() answers. The picture's start time is kept per source, and the game
-    // profile's name is read again only when pushProfiles or pushConsole changes.
-    std::unique_ptr<ui::PushDiscordClient> discord;
-    QVariantMap discordState;
-    std::chrono::steady_clock::time_point discordTickAt{};
-    uint64_t discordSession = 0;
-    int64_t discordStart = 0;
-    QString discordProfilesRead, discordConsoleRead;
-    std::string discordGame;
     // A controller poll with the keyboard and mouse added when they serve this session.
-    remoteplay::ControllerState kbmMix(const remoteplay::ControllerState& pad, KbmTarget from) {
+    remoteplay::ControllerState kbmMix(const remoteplay::ControllerState& polled, KbmTarget from) {
+        const remoteplay::ControllerState pad = remoteplay::padremap::apply(padRemap, polled);
         kbmPad = pad;
         if (!kbm || kbmTarget != from) return pad;
         return kbm->apply(pad, from == KbmTarget::Xbox ? remoteplay::kbm::Console::Xbox : remoteplay::kbm::Console::Ps5);
@@ -1148,6 +1156,7 @@ struct QmlPlayerBridge::Impl {
     std::unique_ptr<ui::MoonlightInputCapture> moonlightCapture;
     std::unique_ptr<ui::MoonlightModel> moonlight;
 #endif
+    std::unique_ptr<ui::PushNativeMode> nativeMode;   // PushFPS 4.7: Native mode (bridge/PushNative.cpp)
 #ifdef VEYRA_ENABLE_XBOX
     QTimer* xboxTimer = nullptr;
     uint64_t xboxPadSession = 0;   // PushFPS 4.5.9: the session the controller timer was started for

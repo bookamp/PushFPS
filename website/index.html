@@ -177,6 +177,17 @@
       </div>
     </div>
 
+    <div class="pushflow native-mode" id="native">
+      <picture class="pushflow-logo">
+        <img class="pf-dark" src="assets/pushfps-native-logo.webp" width="290" height="115" alt="PushFPS Native">
+        <img class="pf-light" src="assets/pushfps-native-logo-light.webp" width="290" height="115" alt="PushFPS Native">
+      </picture>
+      <div>
+        <h3>Native mode: your PC games too</h3>
+        <p>PushFPS Native is the family's tool for single-player PC games on Direct3D 11 and 12: frame generation (2&times;, 3&times;, 4&times;), Native HDR for SDR games, sharpening and a live menu you open in the game. Install it with PushFPS or later in Settings, and Native mode appears in the sidebar to set it up per game. Single-player games without anti-cheat only: it refuses games with an anti-cheat, and checks Steam games against Steam's own record. <a href="https://dosukasol.github.io/PushFPS-Native/">More about PushFPS Native</a></p>
+      </div>
+    </div>
+
     <div class="showcase">
       <div class="tabs" role="tablist" aria-label="Features" aria-orientation="vertical">
         <button role="tab" id="t-optimize" aria-controls="p-show" aria-selected="true" data-shot="optimize" data-alt="Optimise for my PC dialog with the test plan and results">
@@ -477,7 +488,7 @@
         </tbody>
       </table>
     </div>
-    <p class="guide-note">Tested with PushFPS: Elgato 4K X, HD60 X and 4K S. Reported working by users: Elgato HD60 S, Elgato HD60 Pro, AVerMedia Live Gamer Ultra 2.1 (GC553G2), AVerMedia Live Streamer Ultra HD (GC571), ezcap Game Link Raw, FEELWORLD C4K, the Monster Capture Card, the Magewell Pro Capture HDMI 4K Plus LT, the UGREEN 15389 (CM629) and the Benfei Video/Audio Capture Card. The other models are Veyra's developer's picks. Any card that shows up as a camera in Windows works.</p>
+    <p class="guide-note">Tested with PushFPS: Elgato 4K X, HD60 X and 4K S. Reported working by users: Elgato HD60 S, Elgato HD60 Pro, AVerMedia Live Gamer Ultra 2.1 (GC553G2), AVerMedia Live Streamer Ultra HD (GC571), ezcap Game Link Raw, FEELWORLD C4K, the Monster Capture Card, the Magewell Pro Capture HDMI 4K Plus LT, the UGREEN 15389 (CM629), UGREEN 25854 and the Benfei Video/Audio Capture Card. The other models are Veyra's developer's picks. Any card that shows up as a camera in Windows works.</p>
 
     <h4 class="guide-h4" id="guide-vfg">NVIDIA Video Frame Generation: Medium or High?</h4>
     <p class="guide-note">For 30&nbsp;FPS games it gives the least ghosting and wobble of the methods (RTX 40/50; RTX 30 experimental). <b>High</b> is the cleanest but heavy: Veyra's developer measured about 20&nbsp;ms per generated 4K frame on an RTX 5070. That fits 2× (one new frame per 33&nbsp;ms game frame) but not 4×, which needs three. <b>Medium</b> costs about a third to a quarter of High and still beats the other methods at 30&nbsp;FPS, so it's the default. In between, <b>High+Medium</b> uses High only for the middle frame of each pair. At 2×, <i>VFG auto regulation</i> drops a pair to the next tier when it can't keep up, instead of dropping frames. Find these in Pro mode under Frame generation, or let <b>Optimise for my PC</b> test what your card keeps up with.</p>
@@ -658,7 +669,7 @@
       <details><summary>Does it add input lag?</summary><p>A little. To place a frame between two real frames, PushFPS waits for the second one: up to one game frame, about 33&nbsp;ms at 30&nbsp;FPS, on top of your capture card's own delay. Motion looks smoother, but the game doesn't react faster. Turn on <em>Lowest latency</em> for every setting that cuts delay without costing picture quality, and <em>Show latency on screen</em> to see PushFPS's part measured, and use <em>Measure total delay</em> for the whole chain. If your capture card captures 120&nbsp;Hz (passthrough doesn't count), a 120&nbsp;Hz console output gets each frame to the PC about 8&nbsp;ms sooner.</p></details>
       <details><summary>Do I need an NVIDIA card?</summary><p>No. PushFlow, PushFPS's own frame generation (2× to 4×), and AMD FSR frame generation (2×) run on any DirectX 12 card, and ANR by Apex Compute supports GTX 16 and newer, Radeon RX 5000 and newer and Intel Arc. AMD cards also get AMD FRC through the AMD driver. NVIDIA RTX 40 and 50 cards get the most options, including up to 8× frame generation.</p></details>
       <details><summary>AI picture enhancement says the package lacks the runtime components. Why?</summary><p>AI picture enhancement on NVIDIA RTX and Radeon RX 7000 / 9000 cards uses community-built runtime files. The installer treats them as <em>experimental extras</em>: it asks, and the default is no. Run <code>Install-PushFPS.cmd</code> again and answer <b>y</b> when it asks about the experimental extras. Your settings are kept, and updates from inside PushFPS keep the extras. Frame generation doesn't need them.</p></details>
-      <details><summary>Which capture cards work?</summary><p>Any card that Windows shows as a camera and that sends 1080p at 60&nbsp;FPS without compression. The Elgato 4K X, HD60 X and 4K S are tested, and users report the Elgato HD60 S, Elgato HD60 Pro, AVerMedia Live Gamer Ultra 2.1, AVerMedia Live Streamer Ultra HD, ezcap Game Link Raw, FEELWORLD C4K, Monster Capture Card, Magewell Pro Capture HDMI 4K Plus LT, UGREEN 15389 (CM629) and Benfei Video/Audio Capture Card working. The app shows each card's status and has a report form for yours.</p></details>
+      <details><summary>Which capture cards work?</summary><p>Any card that Windows shows as a camera and that sends 1080p at 60&nbsp;FPS without compression. The Elgato 4K X, HD60 X and 4K S are tested, and users report the Elgato HD60 S, Elgato HD60 Pro, AVerMedia Live Gamer Ultra 2.1, AVerMedia Live Streamer Ultra HD, ezcap Game Link Raw, FEELWORLD C4K, Monster Capture Card, Magewell Pro Capture HDMI 4K Plus LT, UGREEN 15389 (CM629), UGREEN 25854 and Benfei Video/Audio Capture Card working. The app shows each card's status and has a report form for yours.</p></details>
       <details><summary>Can I use it without a capture card?</summary><p>Yes. PS5 streaming (Remote Play over your home network), PC streaming from a Sunshine host and Xbox streaming are built in: <a href="#remote-play">how to set up Remote Play</a>. A capture card still gives the sharpest picture and the lowest delay.</p></details>
       <details><summary>Does it work with 60 FPS games?</summary><p>Yes. Set the game frame rate to 60 and pick 120&nbsp;FPS or <em>Match monitor</em>.</p></details>
       <details><summary>Can I stream or record it?</summary><p>Yes. PushFPS records, keeps an instant replay and goes live itself: to Twitch, YouTube, Kick, TikTok, Facebook, Trovo or your own RTMP server, several at once. Streaming mode lays it out like OBS, with a layout editor, platform presets and an audio mixer for game sound, your microphone, desktop audio and an extra input. The OBS Studio plugin adds the boosted picture to your OBS scenes if you prefer OBS.</p></details>
@@ -673,7 +684,7 @@
 <section class="section" id="credits">
   <div class="wrap">
     <h2>Credits and license</h2>
-    <p class="credit-note">PushFPS is made by <a href="https://x.com/DosukaSOL" rel="noopener">DosukaSOL</a>. It is built on <a href="https://github.com/Likely7/Veyra-NRVideo">Veyra</a>, the open-source video enhancer by Likely7; PushFPS 4.1 is built on Veyra 2.2.0, which brought the virtual camera, Dolby Vision and live translated subtitles, and in 4.2 the quick tour and recordings cut into parts at a keyframe. ANR frame generation is Apex Neural Rendering from <a href="https://apexcompute.com">Apex Compute</a>; PushFPS contains no ANR files (you download ANR from Apex) and isn't affiliated with Apex Compute. PushFlow runs <a href="https://github.com/hzwer/Practical-RIFE">RIFE</a> by hzwer (MIT).</p>
+    <p class="credit-note">PushFPS is made by <a href="https://x.com/DosukaSOL" rel="noopener">DosukaSOL</a>. It is built on <a href="https://github.com/Likely7/Veyra-NRVideo">Veyra</a>, the open-source video enhancer by Likely7; PushFPS 4.1 is built on Veyra 2.2.0, which brought the virtual camera, Dolby Vision and live translated subtitles, and in 4.2 the quick tour and recordings cut into parts at a keyframe; 4.6 takes the Xbox controller fix, the USB sound timing and the virtual camera's safer setup from Veyra 2.2.2, and 4.6.1 the capture sound, Intel recording and virtual camera fixes from Veyra 2.2.4. ANR frame generation is Apex Neural Rendering from <a href="https://apexcompute.com">Apex Compute</a>; PushFPS contains no ANR files (you download ANR from Apex) and isn't affiliated with Apex Compute. PushFlow runs <a href="https://github.com/hzwer/Practical-RIFE">RIFE</a> by hzwer (MIT).</p>
     <div class="license">
       <p><b>License.</b> PushFPS is free software under the <a href="https://github.com/DosukaSOL/PushFPS/blob/main/LICENSE">GNU GPL-3.0</a>. PS5 streaming uses chiaki-ng (AGPL-3.0 with an OpenSSL exception), PC streaming uses moonlight-common-c (GPL-3.0), and Xbox streaming uses libdatachannel (MPL-2.0); each release attaches the exact source of these libraries. Modification notice and third-party notices: <a href="https://github.com/DosukaSOL/PushFPS/blob/main/NOTICE.md">NOTICE.md</a>, <a href="https://github.com/DosukaSOL/PushFPS/blob/main/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>.</p>
       <p>PushFPS incorporates the NVIDIA DLSS SDK and NGX SDK under the NVIDIA RTX SDKs License. NVIDIA, NVIDIA RTX and DLSS are trademarks of NVIDIA Corporation. PushFPS isn't sponsored or endorsed by NVIDIA, AMD, Intel, Sony, Microsoft, Nintendo or any game publisher. PlayStation, Xbox and Nintendo Switch are trademarks of their owners. This website uses the Barlow typeface (SIL Open Font License).</p>
@@ -693,6 +704,7 @@
       <li><a href="https://discord.gg/N88znNpSgC" rel="noopener">Discord</a></li>
       <li><a href="https://github.com/DosukaSOL/PushFPS">Source code</a></li>
       <li><a href="https://github.com/DosukaSOL/PushFPS/releases">Releases</a></li>
+      <li><a href="https://dosukasol.github.io/PushFPS-Native/">PushFPS Native</a></li>
       <li><a href="https://github.com/DosukaSOL/PushFPS/issues">Report a problem</a></li>
       <li><a href="https://github.com/DosukaSOL/PushFPS/blob/main/PRIVACY.md">Privacy</a></li>
       <li><a href="https://github.com/DosukaSOL/PushFPS/blob/main/LICENSE">License</a></li>

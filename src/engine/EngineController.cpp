@@ -1301,6 +1301,10 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             double vfgChosenFgMs=0,vfgFastFgMs=0;uint64_t vfgFastPairs=0,vfgFastBudgetPairs=0,vfgChosenPairs=0;int64_t vfgChosenAt=0,nextVfgFastLog=0;
             uint64_t generatedDropDeadline=0,generatedDropCapacity=0,generatedDropCap=0;
             LivePairLatency pairLatency;
+            // PushFPS: the steady content interval (LiveSteadyInterval), so a reading can leave out what its own spacing adds
+            // (LivePairLatency::spacingExcess). VEYRA_TEST_PAIR_PHASE_SHARED_SPACING=1 restores the old rule for A/B.
+            int64_t pairPhaseInterval=0;LiveSteadyInterval pairSteadyInterval;
+            static const bool pairPhaseSharedSpacing=GetEnvironmentVariableW(L"VEYRA_TEST_PAIR_PHASE_SHARED_SPACING",nullptr,0)>0;
             // Capture-card FG pairs: automatic deadline margin (0-1 ms) on top of the phase.
             LiveDeadlineMargin deadlineMargin;
             // Capture-card FG pairs rejected for a second: real frames without the FG phase.
@@ -1480,8 +1484,11 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                             // resolveGeneration can observe a fence after the
                             // first poll. Its current host time is a safe upper bound.
                             const auto ready=watch.frameReadyObserved[i]?watch.frameReadyObserved[i]:observed;
-                            requiredDelay=std::max(requiredDelay,ready-watch.phaseAnchor+batch.batch.b100ns-item.pts100ns);
+                            const auto excess=pairPhaseSharedSpacing?0:LivePairLatency::spacingExcess(batch.batch.a100ns,batch.batch.b100ns,item.pts100ns,pairPhaseInterval);
+                            requiredDelay=std::max(requiredDelay,ready-watch.phaseAnchor+batch.batch.b100ns-item.pts100ns-excess);
                         }
+                        {static const bool phaseLog=GetEnvironmentVariableW(L"VEYRA_TEST_PAIR_PHASE_LOG",nullptr,0)>0;
+                         if(phaseLog)veyra::log::info("pair-phase-read",std::format("required={:.2f} spacing={:.2f} interval={:.2f} anchorLag={:.2f}",double(requiredDelay)/10000,double(batch.batch.b100ns-batch.batch.a100ns)/10000,double(pairPhaseInterval)/10000,double(observed-watch.phaseAnchor)/10000));}
                         pairLatency.observe(observed,requiredDelay);
                     }
                     completeReset(batch.batch.identity);
@@ -1552,7 +1559,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 {std::lock_guard lock(mutex_);snapshot_.presentationEffective=presentationEffective;snapshot_.presentationRevision=revision;snapshot_.presentationStatus=message;snapshot_.presentationProviderOwned=presenter.providerOwnedPresentation();}
                 veyra::log::info("pacing",std::format("revision={} requested={}/{}/{} effective={}/{}/{} displayQueuePaced={} variableRefresh={} vrrLevel={} vrrSync={}",revision,requested.enabled,unsigned(requested.mode),unsigned(requested.display),presentationEffective.enabled,unsigned(presentationEffective.mode),unsigned(presentationEffective.display),presentationPaced,requested.variableRefresh,gfx::vrrLevel(presenter.displayVrr()),presenter.vrrSync()));
             };
-            auto drainLivePresentation=[&]{cadence.reset();if(liveScheduler){++presentationDrains;liveScheduler->cancel();pollCompletions();pendingCompletions.clear();}pairLatency.reset();deadlineMargin.reset();fgRejectionHold.reset();};
+            auto drainLivePresentation=[&]{cadence.reset();if(liveScheduler){++presentationDrains;liveScheduler->cancel();pollCompletions();pendingCompletions.clear();}pairLatency.reset();pairSteadyInterval.reset();deadlineMargin.reset();fgRejectionHold.reset();};
             const bool preciseDeadlines=GetEnvironmentVariableW(L"VEYRA_TEST_LEGACY_DEADLINE_WAIT",nullptr,0)==0;
             // A ready frame whose deadline has come goes out before the completion
             // poll: the poll collects GPU timings and FG budget samples, and a frame
@@ -2749,7 +2756,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     nextFgAdmissionLog=now+10000000;if(!admitted)nextFgRejectionLog=now+10000000;
                     veyra::log::info("live-fg-admission",std::format("timeline={} revision={} source={} multiplier={} requestedMultiplier={} admitted={} admittedPairs={} rejectedPairs={} remainingDeadlineMs={:.3f} firstDeadlineMs={:.3f} queuedGpuMs={:.3f} predictedMs={:.3f} elapsedMs={:.3f} blitGpuP95Ms={:.3f} presentCpuP95Ms={:.3f} warmingHistory={} (CPU Present is backpressure, not added GPU cost; firstDeadlineMs=-1 when unused)",timeline,batch.identity.settingsRevision,batch.identity.sourceFrameId,previewFgMultiplier,options.fgMultiplier,admitted,fgAdmittedPairs,fgRejectedPairs,double(deadline-now)/10000,firstDeadline?double(firstDeadline-now)/10000:-1,queuedMs,fgBudget.predicted(now,warmingHistory).value_or(-1),elapsed,blit,livePresent.p95(),warmingHistory));
                 };
-                if(fgBudgetRevision!=options.settings.revision||hardFrameReset){fgBudget.reset();vfgOverload.reset();vfgCostSettling.reset();vfgChosenFgMs=vfgFastFgMs=0;liveArrival.reset();pairLatency.reset();deadlineMargin.reset();fgRejectionHold.reset();fgBudgetRevision=options.settings.revision;displayFgGate.reset();}
+                if(fgBudgetRevision!=options.settings.revision||hardFrameReset){fgBudget.reset();vfgOverload.reset();vfgCostSettling.reset();vfgChosenFgMs=vfgFastFgMs=0;liveArrival.reset();pairLatency.reset();pairSteadyInterval.reset();deadlineMargin.reset();fgRejectionHold.reset();fgBudgetRevision=options.settings.revision;displayFgGate.reset();}
                 previewFgMultiplier=options.fgMultiplier;
                 // An output cap used to only drop candidates at present time, so
                 // the GPU still generated frames that were thrown away: at 6X on
@@ -2835,6 +2842,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     livePhaseInterval100ns(pkt.duration,activeSource->info().averageFps/(isScreen&&halfRate?2:1),isScreen);
                 const auto processingAllowance=isCapture&&options.fg&&!presentSinkFrameGeneration(options.settings.frameGenerationBackend)?
                     fgBudget.processingAllowance(host100ns(),liveInterval):0;
+                if(isCapture)pairPhaseInterval=pairSteadyInterval.observe(liveInterval);
                 // Present-sink providers own subframe pacing after receiving B.
                 // Graph FG needs the A/B presentation phase; provider FG does not.
                 const auto legacyPairDelay=presentSinkFrameGeneration(options.settings.frameGenerationBackend)?0:liveInterval+processingAllowance;
@@ -2904,13 +2912,18 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         const bool held=vfgCostSettling.holding(now);
                         const bool adjustPhase=marginPair&&pairAnchoredLive&&!predictPair&&!warmingHistory&&!historyReset&&!held;
                         const auto neededPhase=earliest-liveInputReady+batch.b100ns-lastGenerated-pairExtra;
+                        // PushFPS: what this pair needs only because of its own spacing is given to this pair and
+                        // not kept as the phase of the pairs after it (LivePairLatency::spacingExcess).
+                        const auto spacingExcess=pairPhaseSharedSpacing?0:LivePairLatency::spacingExcess(a,batch.b100ns,lastGenerated,pairPhaseInterval);
                         if(adjustPhase){
-                            pairDelay=pairLatency.enforceAdmissionFloor(neededPhase,phaseLimit)+pairExtra;
+                            pairDelay=std::min(pairLatency.enforceAdmissionFloor(neededPhase-spacingExcess,phaseLimit)+spacingExcess,phaseLimit)+pairExtra;
                             liveTimeline.resetPair(batch.identity.epoch,batch.b100ns,liveInputReady,pairDelay);
                         }
                         const auto deadline=liveTimeline.deadline(lastGenerated);
                         const bool admitted=!held&&fgBudget.admitBy(deadline,earliest);
-                        if(adjustPhase&&!admitted)pairLatency.observe(now,neededPhase);
+                        if(adjustPhase&&!admitted)pairLatency.observe(now,neededPhase-spacingExcess);
+                        {static const bool phaseLog=GetEnvironmentVariableW(L"VEYRA_TEST_PAIR_PHASE_LOG",nullptr,0)>0;
+                         if(phaseLog&&adjustPhase)veyra::log::info("pair-phase-floor",std::format("need={:.2f} excess={:.2f} spacing={:.2f} interval={:.2f} delay={:.2f} admitted={}",double(neededPhase)/10000,double(spacingExcess)/10000,double(batch.b100ns-a)/10000,double(interval)/10000,double(pairDelay)/10000,admitted));}
                         logAdmission(batch,now,deadline,elapsed,presentP95,admitted,warmingHistory,pairAnchoredLive?(isStream?"decoded-pair":"capture-pair"):"continuous");
                         auto decision=admitted?pipeline::EnhanceGraph::FgDecision::Evaluate:pipeline::EnhanceGraph::FgDecision::Skip;
                         if(smoothTransportAnchor&&options.settings.vfgAutoRegulate&&previewFgMultiplier==2&&!warmingHistory&&graph->vfgFastReady()){

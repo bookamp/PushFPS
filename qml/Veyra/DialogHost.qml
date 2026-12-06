@@ -187,6 +187,8 @@ Item {
     LazyDialog { dialogKey: "record"; sourceComponent: Component { PushRecordDialog { dialogHost: host } } }
     // PushFPS: the keyboard and mouse as a controller (key "kbm").
     LazyDialog { dialogKey: "kbm"; sourceComponent: Component { PushKbmDialog { dialogHost: host } } }
+    // PushFPS 4.6: the controller's buttons on other buttons (key "padremap").
+    LazyDialog { dialogKey: "padremap"; sourceComponent: Component { PushPadRemapDialog { dialogHost: host } } }
     LazyDialog { dialogKey: "micfilters"; sourceComponent: Component { PushMicFiltersDialog { dialogHost: host } } }
     LazyDialog { dialogKey: "frameinput"; sourceComponent: Component { PushFrameInputDialog { dialogHost: host } } }
     LazyDialog { dialogKey: "qualitytest"; sourceComponent: Component { PushQualityTestDialog { dialogHost: host } } }

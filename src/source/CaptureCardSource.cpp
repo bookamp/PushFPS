@@ -1387,7 +1387,7 @@ bool CaptureCardSource::configure(const SourceOpenDesc& desc){close();error_.cle
         }
         if(!audioReady){
             p.audioError=L"采集音频设备或 PCM 格式不可用；视频继续运行";
-            log::warn("capture-audio","audio connection unavailable; retaining video capture");
+            log::warn("capture-audio","audio connection unavailable; retaining video capture (no audio recovery: it would stop the video)");
             if(p.audioFilter)p.graph->RemoveFilter(p.audioFilter.Get());
             p.audioFilter.Reset();
         }
@@ -1907,6 +1907,13 @@ bool CaptureCardSource::start(){
     else if(p.audioSession&&p.audioSessionDeferred)log::info("capture-audio-bitstream","audio session starts with the first decoded bitstream frame");
     else if(p.audioSession&&!p.audioSession->start())log::warn("capture-audio","audio start failed; retaining video capture");
     p.audioRecovery.reset(GetTickCount64());
+    // Recovery watches the PCM session's packets. Without one (the audio input
+    // never connected, or the sound goes undecoded to a receiver) nothing ever
+    // counts as progress, and each attempt would stop the video's graph.
+    if(!p.audioSession&&!p.vendorAudio){
+        p.audioRecovery.disable();
+        if(p.audioPassthrough)log::info("capture-audio-reconnect","receiver passthrough has no PCM to watch; audio recovery off");
+    }
     if(p.decklink){
         if(p.control){const HRESULT hr=p.control->Run();log::info("decklink-audio",std::format("Run separate audio hr=0x{:08X}",uint32_t(hr)));}
         p.lastFrame=Impl::Clock::now();
@@ -1968,8 +1975,19 @@ void CaptureCardSource::recoverAudio(float gain,unsigned syncMode,int offsetMs){
         if(!reported){reported=true;log::warn("capture-audio-reconnect","embedded audio pin is absent on this device; recovery disabled, select a separate audio device");}
         return;
     }
-    const auto state=p.audioSession?p.audioSession->snapshot():sink::CaptureAudioState{};
-    if(!vendorFailed&&!p.audioRecovery.due(state.inputBlocks,GetTickCount64()))return;
+    if(!vendorFailed){
+        if(p.audioRecovery.disabled()||!p.audioSession)return;
+        const auto state=p.audioSession->snapshot();
+        if(!p.audioRecovery.due(state.inputBlocks,GetTickCount64())){
+            if(p.audioRecovery.exhausted()){
+                p.audioRecovery.disable();
+                p.audioError=L"采集音频设备或 PCM 格式不可用；视频继续运行";
+                log::warn("capture-audio-reconnect",std::format("no PCM after {} attempts; audio recovery off so the video is not stopped again",
+                    AudioInputRecovery::kMaxAttempts));
+            }
+            return;
+        }
+    }
     // DirectShow audio/video pins share one graph. Briefly stop it to mutate
     // only the audio branch; do not renegotiate or replace the video device.
     const HRESULT stopped=p.control->Stop();
@@ -1989,8 +2007,20 @@ void CaptureCardSource::recoverAudio(float gain,unsigned syncMode,int offsetMs){
     {std::lock_guard lock(p.mutex);p.pending=false;p.forceDiscontinuity=true;}
     ++epoch_;p.lastFrame=Impl::Clock::now();
     const HRESULT resumed=p.control->Run();p.info.opened=SUCCEEDED(resumed);
-    p.audioError=connected&&p.info.opened?L"":L"采集音频暂不可用，正在重试原音频设备";
-    log::info("capture-audio-reconnect",std::format("connected={} Run hr=0x{:08X} epoch={} awaitingActualPCM=1",connected,uint32_t(resumed),epoch_));
+    if(connected&&vendorFailed){
+        // The DirectShow input replaces the vendor graph: watch it from now on.
+        p.audioRecovery.reset(GetTickCount64());
+        if(!p.audioSession)p.audioRecovery.disable();
+    }
+    if(!connected){
+        // A reconnect that failed is not tried again: each try stops the video.
+        p.audioRecovery.disable();
+        p.audioError=L"采集音频设备或 PCM 格式不可用；视频继续运行";
+        log::warn("capture-audio-reconnect",std::format("connected=false Run hr=0x{:08X} epoch={} audio recovery off",uint32_t(resumed),epoch_));
+    }else{
+        p.audioError=p.info.opened?L"":L"采集音频暂不可用，正在重试原音频设备";
+        log::info("capture-audio-reconnect",std::format("connected=true Run hr=0x{:08X} epoch={} awaitingActualPCM=1",uint32_t(resumed),epoch_));
+    }
 }
 bool CaptureCardSource::reconnect(float gain,unsigned syncMode,int offsetMs){
     CaptureSelection selection;

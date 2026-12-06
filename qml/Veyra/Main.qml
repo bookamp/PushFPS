@@ -49,6 +49,8 @@ Window {
     // node configuration is active, so the dock never drops into the list UI.
     function goPageTarget(p) { return p === "pro" && veyra.nodeMode === 1 ? "node" : p }
     function goPage(p) { page = goPageTarget(p) }
+    // PushFPS 4.7: PushFPS Native's package is installed (its page and navigation entry exist only then).
+    readonly property bool nativeInstalled: !!veyra.pushNative && veyra.pushNative.installed === true
     // Test switches from the command line (main.cpp, G0.3); empty in normal use.
     readonly property var test: typeof vyTest !== "undefined" ? vyTest : ({})
     readonly property real testAspect: test.aspect !== undefined ? test.aspect : 0
@@ -123,6 +125,7 @@ Window {
         case "node": return qsTr("节点模式")
         case "live": return qsTr("直播模式")
         case "watch": return qsTr("视频播放模式")
+        case "native": return qsTr("Native 模式")
         case "exp": return qsTr("导出")
         case "set": return qsTr("设置")
         default: return ""
@@ -400,6 +403,13 @@ Window {
                 Qt.callLater(() => settingsPage.scrollToObject(row))
             }
         }
+        // PushFPS 4.7: Native mode (PushFPS Native for PC games), while its package is installed.
+        PushNativePage {
+            id: nativePage
+            pageId: "native"
+            home: pages
+            onRequestPage: p => root.goPage(p)
+        }
         StudioPage {
             id: studioPage
             pageId: "live"
@@ -450,6 +460,7 @@ Window {
         currentPage: root.page === "node" ? "pro" : root.page
         onRequestPage: p => root.goPage(p)
         onRequestAppearance: dialogs.open("appearance")
+        nativeShown: root.nativeInstalled
     }
     PushStatusStrip {
         id: shellStatus
@@ -562,6 +573,7 @@ Window {
         // (PushFPS redesign: where the new design's shell stands, its navigation and title bar do the dock's work.)
         visible: !root.shellShown
         anchors.horizontalCenter: parent.horizontalCenter
+        nativeShown: root.nativeInstalled
         // The node page is the professional mode's node view.
         currentPage: root.page === "node" ? "pro" : root.page
         maximized: root.maximized || root.fullscreen
@@ -1308,7 +1320,7 @@ Window {
             }
             // A dialog key opens the dialog; anything else is a page.
             if (p === "network" || p === "capture" || p === "ps5" || p === "moonlight" || p === "xbox" || p === "screen"
-                || p === "subtitle" || p === "translation" || p === "audio" || p === "save" || p === "manage" || p === "optimize" || p === "games" || p === "hud" || p === "latencyguide" || p === "crop" || p === "stream" || p === "compare" || p === "record" || p === "micfilters" || p === "layout" || p === "frameinput" || p === "qualitytest" || p === "latencytest" || p === "crash" || p === "cardtest" || p === "diagnose" || p === "readtext" || p === "kbm") {
+                || p === "subtitle" || p === "translation" || p === "audio" || p === "save" || p === "manage" || p === "optimize" || p === "games" || p === "hud" || p === "latencyguide" || p === "crop" || p === "stream" || p === "compare" || p === "record" || p === "micfilters" || p === "layout" || p === "frameinput" || p === "qualitytest" || p === "latencytest" || p === "crash" || p === "cardtest" || p === "diagnose" || p === "readtext" || p === "kbm" || p === "padremap") {
                 dialogs.open(p)
                 return
             }

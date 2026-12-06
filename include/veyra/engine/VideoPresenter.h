@@ -228,6 +228,10 @@ private:
     // VRR presentation may start or stop after it is requested or when the
     // window enters/leaves fullscreen: one forced query 3 s after that settles.
     std::optional<std::chrono::steady_clock::time_point> vrrConfirmAt_;
+    // PushFPS measurement clock (engine/PushMeasureClock.h): the raster of the output the window is on.
+    HMONITOR clockMonitor_=nullptr;unsigned clockAdapter_=0,clockSource_=0,clockMaxLine_=0;long clockMonitorTop_=0,clockOutputLines_=0;bool clockScanline_=false;
+    void drawMeasureClock(ID3D12GraphicsCommandList* list,D3D12_CPU_DESCRIPTOR_HANDLE rtv,pipeline::EnhanceGraph& graph,const PreviewView& view,const RECT& rc,float renderW,float renderH);
+    void closeMeasureClock();
     void startDisplayState();
     void applyDisplayState(const DisplayState&);
     uint32_t xessInputId_=0;

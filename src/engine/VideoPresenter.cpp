@@ -2,6 +2,7 @@
 #include "veyra/engine/PushDisplayCap.h"
 #include "veyra/engine/PushPresentScaling.h"
 #include "veyra/engine/PushCompareLine.h"
+#include "veyra/engine/PushMeasureClock.h"
 #include "veyra/engine/DoviCurveAdapter.h" // custom: Dolby Vision level 1 -> curve
 #include "veyra/engine/PresentationGeometry.h"
 #include "veyra/engine/PushAmbient.h"
@@ -568,6 +569,8 @@ bool VideoPresenter::present(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRing& 
     // PushFPS crop: whatever is drawn after the picture (subtitles, provider work) gets the whole buffer again.
     // (4.2.1: also after a comparison with the sides swapped, whose scissor ends at the picture's right edge and starts at the line.)
     if(cropped||(comparison==2&&compareSwapped)){const D3D12_RECT whole{0,0,LONG(sink_.bufferWidth()),LONG(sink_.bufferHeight())};list->RSSetScissorRects(1,&whole);}
+    // PushFPS plan step 3: the measurement clock, drawn into the frame itself (off unless asked for).
+    if(pushMeasureClock()&&rc.right>0&&rc.bottom>0)drawMeasureClock(list,rtv,graph,view,rc,renderW,renderH);
     for(auto& b:barriers)std::swap(b.Transition.StateBefore,b.Transition.StateAfter);
     if(copyBeforePresent_)barriers[1].Transition.StateAfter=D3D12_RESOURCE_STATE_COPY_SOURCE;
     list->ResourceBarrier(2,barriers);
@@ -790,6 +793,7 @@ void VideoPresenter::close(){
     metadataSent_=false;metadataDirty_=false;lastMetadata_={};sourceMetadata_={};metadataAttempt_={};
     hdrPeakInfo_={};
     refreshMonitor_=nullptr;refreshHz_=0;vrr_={};refreshQueried_=false;vrrSync_=false;displayStateSerial_=0;vrrConfirmAt_.reset();
+    closeMeasureClock();
     
     retainedFrame_.reset();
     xessInputId_=0;xessWork_={};xessWorkPosition_=0;

@@ -4,6 +4,7 @@
 // four data channels the console expects (chat, control, input, message). The signalling is an interface,
 // so a test can connect two local peers; the real one goes through StreamApi.
 #pragma once
+#include "veyra/xbox/PushPadRegistration.h"
 #include "veyra/xbox/PushStreamSize.h"
 #include <atomic>
 #include <chrono>
@@ -87,6 +88,7 @@ private:
     bool sendMessageJson(const std::string& text);
     bool sendClientConfig();
     bool sendBinary(const std::shared_ptr<rtc::DataChannel>& channel,const uint8_t* data,size_t size);
+    void sendPadAddIfDue();   // PushPadRegistration; called under gate_->mutex
     void sendFailure(const std::exception& error);
     double nowMs() const;
 
@@ -109,6 +111,7 @@ private:
     std::string failure_;
     std::string bindAddress_;
     PushStreamSize streamSize_ = PushStreamSize::Auto;
+    PushPadRegistration padRegistration_;   // guarded by gate_->mutex
 };
 
 } // namespace veyra::xbox

@@ -5,6 +5,7 @@
 #include "veyra/engine/PushAmbient.h"
 #include "veyra/engine/PushCompareLine.h"
 #include "veyra/engine/PushPresentScaling.h"
+#include "veyra/engine/PushMeasureClock.h"
 #include "veyra/Brand.h"
 
 #include <QJsonDocument>
@@ -346,6 +347,8 @@ bool QmlPlayerBridge::setPreference(const QString& key, const QVariant& value) {
                                    "pushSharpScaling",
                                    // PushFPS 4.2.1: the split comparison with its sides swapped (engine/PushCompareLine.h).
                                    "pushCompareSwap",
+                                   // PushFPS: the measurement clock drawn into the frame (engine/PushMeasureClock.h), off unless switched on.
+                                   "pushMeasureClock",
                                    // PushFPS local control (ui/PushControl.h): off unless switched on.
                                    "pushControl",
                                    // PushFPS Discord status (ui/PushDiscordPresence.h): off unless switched on; the game
@@ -521,6 +524,15 @@ bool QmlPlayerBridge::setPreference(const QString& key, const QVariant& value) {
         const QJsonDocument doc = QJsonDocument::fromJson(v.toUtf8(), &error);
         if (error.error != QJsonParseError::NoError || !doc.isObject()) return false;
         stored = v;
+    } else if (key == QLatin1String("pushPadRemap")) {
+        // PushFPS 4.6: the controller's buttons on other buttons (PushKbm.cpp reads it, remoteplay/PushPadRemap.h
+        // applies it). A small JSON object, size-capped and parsed here.
+        const QString v = value.toString();
+        if (v.size() > 4096) return false;
+        QJsonParseError error{};
+        const QJsonDocument doc = QJsonDocument::fromJson(v.toUtf8(), &error);
+        if (error.error != QJsonParseError::NoError || !doc.isObject()) return false;
+        stored = v;
     } else if (key == QLatin1String("pushFlow2")) {
         // PushFPS: PushFlow 2's experiment switches (pushflow/PushFlow2.h): a small JSON object of yes/no
         // values. Only text that reads as that is stored; what does not would read as "everything off".
@@ -656,7 +668,7 @@ void QmlPlayerBridge::applyPreference(const QString& key) {
     // PushFPS local control: listen, close, or move to another port (PushControl.cpp).
     if(key==QLatin1String("pushControl")||key==QLatin1String("pushControlPort"))pushApplyControl();
     // PushFPS: the keyboard and mouse as a controller (PushKbm.cpp).
-    if(key==QLatin1String("pushKbm"))pushApplyKbm();
+    if(key==QLatin1String("pushKbm")||key==QLatin1String("pushPadRemap"))pushApplyKbm();
     if(key==QLatin1String("captureAudioMonitor"))
         impl_->engine.setCaptureAudioMonitoring(impl_->prefBool("captureAudioMonitor",true));
     // The replay buffer re-arms with what a recording would use.
@@ -749,6 +761,8 @@ void QmlPlayerBridge::applyPreference(const QString& key) {
         engine::setPushSharpScaling(impl_->prefBool("pushSharpScaling", true));   // on unless switched off; read at every frame
     else if (key == QLatin1String("pushCompareSwap"))
         engine::setPushCompareSwapped(impl_->prefBool("pushCompareSwap", false));   // off unless switched on; read at every frame
+    else if (key == QLatin1String("pushMeasureClock"))
+        engine::setPushMeasureClock(impl_->prefBool("pushMeasureClock", false));   // off unless switched on; read at every frame
     else if (key == QLatin1String("pushHudStill")) {
         // The still rule (pipeline/PushHudStill.h): off unless switched on (since 4.0.1), and off for a run
         // started with --safe-mode. Read when the graph is described; while frame generation plays, the engine is asked

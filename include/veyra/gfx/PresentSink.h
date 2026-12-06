@@ -163,6 +163,8 @@ public:
     uint64_t attemptedPresentCount() const { return attemptedPresentCount_; }
     uint64_t failedPresentCount() const { return failedPresentCount_; }
     bool tearingSupported() const { return tearingSupported_; }
+    // Whether the next Present starts the new frame at the current raster line (PushFPS measurement clock).
+    bool presentsTearing() const { return desc_.tearing && !desc_.vsync && tearingSupported_; }
     HWND hwnd() const { return hwnd_; }
     IDXGISwapChain3* swapChain() const { return swapChain_.Get(); }
     // Custom: HDR10 static metadata lives on IDXGISwapChain4. Queried lazily and

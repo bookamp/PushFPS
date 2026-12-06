@@ -195,8 +195,8 @@ Which capture card
   Tested with PushFPS: Elgato 4K X, HD60 X and 4K S. Reported working by users: Elgato HD60 S,
   Elgato HD60 Pro, AVerMedia Live Gamer Ultra 2.1 (GC553G2), AVerMedia Live Streamer Ultra HD
   (GC571), ezcap Game Link Raw, FEELWORLD C4K, the Monster Capture Card, the Magewell Pro
-  Capture HDMI 4K Plus LT, the UGREEN 15389 (CM629) and the Benfei Video/Audio Capture Card.
-  The other models are Veyra's developer's picks.
+  Capture HDMI 4K Plus LT, the UGREEN 15389 (CM629), the UGREEN 25854 and the Benfei
+  Video/Audio Capture Card. The other models are Veyra's developer's picks.
   Any card that shows up as a camera in Windows works.
 
 NVIDIA Video Frame Generation: Medium or High?

@@ -198,11 +198,12 @@ void RemotePlaySessionSource::run(std::stop_token stop, RemotePlayConnectDesc de
                         "attempt={} connected={} videoCallbacks={} audioCallbacks={} callbackRejected={} "
                         "packetWindowReceived={} packetWindowLost={} upstreamWarnings={} upstreamErrors={} "
                         "transportErrors={} assemblyErrors={} quitReason={} apiError={} "
-                        "queueRecoveries={} queueHighWater={} queueDropped={} waitingIdr={} (upstream resetting packet window; not cumulative UDP)",
+                        "queueRecoveries={} queueHighWater={} queueDropped={} waitingIdr={} displayBlocked={} displayBlockedEvents={} (upstream resetting packet window; not cumulative UDP)",
                         recovery.reconnects(),native.connected,native.videoCallbacks,native.audioCallbacks,native.callbackRejected,
                         native.packetReceived,native.packetLost,native.warnings,native.errors,native.transportErrors,
                         native.assemblyErrors,native.lastQuitReason,native.lastApiError,
-                        snapshot.video.recoveries,snapshot.video.highWaterDepth,snapshot.video.dropped,snapshot.video.waitingForIdr));}
+                        snapshot.video.recoveries,snapshot.video.highWaterDepth,snapshot.video.dropped,snapshot.video.waitingForIdr,
+                        native.displayBlocked,native.displayBlockedEvents));}
                 // PushFPS voice chat. `native` is read once a second: soon enough to open the microphone.
                 if(desc.microphone&&!desc.controlOnly&&desc.attachMicrophone&&desc.detachMicrophone&&!microphoneTried&&native.connected){
                     microphoneTried=true;
@@ -250,7 +251,8 @@ void RemotePlaySessionSource::run(std::stop_token stop, RemotePlayConnectDesc de
                     const auto action=recovery.poll(milliseconds(),snapshot.state==remoteplay::SessionState::LoginPinRequired,result==SourceReadStatus::Error,native.automaticRetryAllowed,native.startupRetryAllowed);
                     if(action==remoteplay::StreamRecovery::Action::Keyframe){
                         source.recoverVideo();log::warn("remoteplay-recovery",std::format("request keyframe; received={} decoded={} videoCallbacks={} rejected={} packetReceived={} packetLost={}",snapshot.video.accessUnits,snapshot.decodedFrames,native.videoCallbacks,native.callbackRejected,native.packetReceived,native.packetLost));
-                        std::lock_guard lock(mutex_);recovery_.active=true;recovery_.message=L"画面中断，正在请求关键帧恢复…";
+                        // The console says why no picture comes: it shows something it does not stream.
+                        std::lock_guard lock(mutex_);recovery_.active=true;recovery_.message=native.displayBlocked?L"PS5 正在显示不允许串流的内容（例如影视应用或受保护的画面），返回游戏后画面会恢复。":L"画面中断，正在请求关键帧恢复…";
                     }else if(action==remoteplay::StreamRecovery::Action::Reconnect){retryWasRpInUse=native.startupRetryAllowed;retryAfterLive=!firstFrame||native.connected;retry=true;break;}
                     else if(action==remoteplay::StreamRecovery::Action::Fail){
                         log::error("remoteplay-recovery",std::format("recovery stopped attempts={} quitReason={} error={}",recovery.reconnects(),native.lastQuitReason,snapshot.errorCode));

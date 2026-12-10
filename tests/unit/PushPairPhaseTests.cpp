@@ -33,11 +33,15 @@ int main() {
     now += 2 * second;
     const auto afterPause = p.select(now, legacy, interval, 2, allowance);
     CHECK(afterPause == chosen);            // was: the legacy delay (about 37 ms) again
-    // A first reading after the pause that needs more raises it at once.
+    // Since the engine release 2.2.5 (whose select() this is): fewer than 8 readings in a second keep what was
+    // learned, also when one of them needs more; the pair that needs more gets it from the admission floor,
+    // which the phase then keeps.
     p.observe(now, 15 * ms);
-    CHECK(p.select(now + 1, legacy, interval, 2, allowance) == 15 * ms + LivePairLatency::kMargin100ns);
+    CHECK(p.select(now + 1, legacy, interval, 2, allowance) == chosen);
+    CHECK(p.enforceAdmissionFloor(15 * ms, legacy + allowance) == 15 * ms);
+    CHECK(p.select(now + 2, legacy, interval, 2, allowance) == 15 * ms);
     // Never past the limit.
-    p.observe(now + 2, 90 * ms);
+    CHECK(p.enforceAdmissionFloor(90 * ms, legacy + allowance) == legacy + allowance);
     CHECK(p.select(now + 3, legacy, interval, 2, allowance) == legacy + allowance);
     // Generation off (multiplier 1) answers the legacy delay and forgets the phase.
     CHECK(p.select(now + 4, legacy, interval, 1, allowance) == legacy);

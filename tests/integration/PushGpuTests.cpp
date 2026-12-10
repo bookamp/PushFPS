@@ -23,6 +23,7 @@
 #include "veyra/pushflow/PushFlowPredict.h"
 #include "veyra/pushflow/PushFlowBackend.h"
 #include "veyra/pushflow/PushFlowMotion.h"
+#include "veyra/engine/NrFineTuneSettings.h"
 #include "veyra/engine/PushHudSampler.h"
 #include "veyra/pipeline/PushHudLock.h"
 #include "veyra/pipeline/PushHudStill.h"
@@ -1434,7 +1435,7 @@ void testEnhanceShape(Gpu& gpu) {
     pipeline::DescriptorStager stager;
     std::vector<uint8_t> cs;
     const bool made = base.texture && input.texture && fin.texture && out.texture && stager.initialize(device, 8) &&
-                      pass.loadShader("NrResidualComposite.dxil", cs) && pass.create(device, cs, 4, 3, 1, 40);
+                      pass.loadShader("NrResidualComposite.dxil", cs) && pass.create(device, cs, 4, 3, 1, UINT(engine::kNrResidualConstantCount));
     check(made, "enhance shape: the production composite shader loads");
     if (!made) return;
     stager.stageSrv(base.texture.Get(), nullptr, pass.heap.Get(), 0);
@@ -1482,9 +1483,10 @@ void testEnhanceShape(Gpu& gpu) {
         auto u2 = recordFill(gpu, fin, bytes(d.fin), inState, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         inState = D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
         barrier(out.texture.Get(), outState, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-        float c[40]{};
+        // (The engine's own blocks in between stay zero: no residual stack, no output encoding, its fine-tune off.)
+        float c[engine::kNrResidualConstantCount]{};
         c[0] = total; c[1] = 1; c[2] = 1; c[3] = color; c[4] = luminance; c[7] = hdr ? 1.0f : 0.0f; c[31] = hdr ? 1.0f : 0.0f;
-        std::copy(shape.begin(), shape.end(), c + 36);
+        std::copy(shape.begin(), shape.end(), c + engine::kPushShapeConstantOffset);
         pass.bind(gpu.list.Get(), c, pipeline::gpuHandleOf(pass, 0).ptr, pipeline::gpuHandleOf(pass, 3).ptr);
         gpu.list->Dispatch((W + 15) / 16, (H + 15) / 16, 1);
         barrier(out.texture.Get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_COPY_SOURCE);
@@ -1506,14 +1508,38 @@ void testEnhanceShape(Gpu& gpu) {
         if (b >= 0 && anchor > 0 && requested < anchorDelta) return anchor / (1.0f + (anchorDelta - requested) / anchor);
         return b + requested;
     };
+    // The same for an HDR picture, in BT.2020 (HdrColor.hlsli's matrices; NrResidualComposite.hlsl, shadowSafeHdr2020).
+    auto to2020 = [](ref::Rgb c) { return ref::Rgb{.627404f * c.r + .329283f * c.g + .043313f * c.b, .069097f * c.r + .919540f * c.g + .011362f * c.b, .016391f * c.r + .088013f * c.g + .895595f * c.b}; };
+    auto to709 = [](ref::Rgb c) { return ref::Rgb{1.660491f * c.r - .587641f * c.g - .072850f * c.b, -.124550f * c.r + 1.132900f * c.g - .008349f * c.b, -.018151f * c.r - .100579f * c.g + 1.118730f * c.b}; };
+    auto shadowSafeHdr = [](float b, float rawD, float reqD) {
+        if (reqD >= 0.0f) return b + reqD;
+        if (b <= 0.0f) return b;
+        const float anchorDelta = std::min(rawD, 0.0f), anchor = b + anchorDelta;
+        if (anchor > 1e-5f && reqD < anchorDelta) return anchor / (1.0f + (anchorDelta - reqD) / anchor);
+        if (b + reqD <= 0.0f) return b / (1.0f + (-reqD) / std::max(b, 1e-5f));
+        return b + reqD;
+    };
     auto expected = [&](const Data& d, float total, const PushEnhanceShape& shape, bool hdr, size_t i, float color = 1.0f, float luminance = 1.0f) {
         const ref::Rgb raw{d.fin[i].r - d.input[i].r, d.fin[i].g - d.input[i].g, d.fin[i].b - d.input[i].b};
         ref::Rgb delta = ref::colorDelta(d.base[i], raw, color, luminance, hdr);
         delta = shape.neutral() ? delta : ref::shapeDelta(d.base[i], delta, shape, hdr);
         delta = {delta.r * total, delta.g * total, delta.b * total};
         if (!shape.neutral() && (shape.maxBrighten > 0 || shape.maxDarken > 0)) delta = ref::capDelta(d.base[i], delta, shape, hdr);
+        if (hdr) {
+            // Since the engine release 2.2.5 an HDR picture is kept safe in BT.2020 (shadowSafeHdr2020), and what
+            // would leave BT.2020 is brought back to its edge.
+            const ref::Rgb base = d.base[i];
+            if (delta.r == 0 && delta.g == 0 && delta.b == 0) return base;
+            const ref::Rgb b20 = to2020(base), raw20 = to2020(raw), req20 = to2020(delta);
+            const ref::Rgb safe{std::max(0.0f, shadowSafeHdr(b20.r, raw20.r, req20.r)), std::max(0.0f, shadowSafeHdr(b20.g, raw20.g, req20.g)), std::max(0.0f, shadowSafeHdr(b20.b, raw20.b, req20.b))};
+            const ref::Rgb back = to709({safe.r - b20.r, safe.g - b20.g, safe.b - b20.b});
+            ref::Rgb r{base.r + back.r, base.g + back.g, base.b + back.b};
+            const ref::Rgb r20 = to2020(r);
+            if (r20.r < 0 || r20.g < 0 || r20.b < 0) r = to709({std::max(0.0f, r20.r), std::max(0.0f, r20.g), std::max(0.0f, r20.b)});
+            return r;
+        }
         ref::Rgb r{shadowSafe(d.base[i].r, raw.r, delta.r), shadowSafe(d.base[i].g, raw.g, delta.g), shadowSafe(d.base[i].b, raw.b, delta.b)};
-        if (!hdr) r = {std::max(0.0f, r.r), std::max(0.0f, r.g), std::max(0.0f, r.b)};
+        r = {std::max(0.0f, r.r), std::max(0.0f, r.g), std::max(0.0f, r.b)};
         return r;
     };
     auto worst = [&](const Data& d, float total, const PushEnhanceShape& shape, bool hdr, const std::vector<ref::Rgb>& got, float color = 1.0f, float luminance = 1.0f) {

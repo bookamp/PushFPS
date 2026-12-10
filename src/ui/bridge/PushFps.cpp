@@ -98,6 +98,9 @@ QVariantMap QmlPlayerBridge::pushLiveStats() const {
     m["hudStillState"] = s.hudStillState;
     // Crosshair Hold: 0 not asked, 1 running, 2 could not be set up, 3 not with this method or without frame generation.
     m["crosshairHoldState"] = s.crosshairHoldState;
+    // The VFG performance edition: running now, and whether the engine took a request with it back in this run.
+    m["vfgPerfActive"] = s.vfgDmlActive;
+    m["vfgPerfFailed"] = impl_->facade.vfgPerfFailed();
     m["crosshairHoldPixels"] = s.crosshairHoldPixels;
     m["subtitleHoldState"] = s.subtitleHoldState;
     m["subtitleHoldPixels"] = s.subtitleHoldPixels;

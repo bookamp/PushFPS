@@ -1525,6 +1525,27 @@ Item {
             veyra.vrrState = 0
         }
 
+        // The engine's latency profile (4.8): balanced unless chosen, and the one-tap switch leaves it alone.
+        function test_latency_profile_is_balanced_unless_chosen() {
+            veyra.latencyProfile = 0
+            const row = control("pushfps-latency-profile-row"), seg = control("pushfps-latency-profile")
+            compare(seg.current, "0")
+            const balanced = row.hint
+            seg.picked("1")
+            compare(veyra.latencyProfile, 1)
+            tryVerify(function() { return seg.current === "1" && row.hint !== balanced }, 3000)
+            const lowest = row.hint
+            seg.picked("2")
+            compare(veyra.latencyProfile, 2)
+            tryVerify(function() { return seg.current === "2" && row.hint !== balanced && row.hint !== lowest }, 3000)
+            // "Lowest latency" (one tap) is about the queue, full screen and sync: the profile stays what was chosen.
+            veyra.nvidiaLowLatencyAvailable = true; veyra.nvidiaLowLatency = 0
+            control("pushfps-lowest-latency").toggled(true)
+            compare(veyra.latencyProfile, 2)
+            control("pushfps-lowest-latency").toggled(false)
+            compare(veyra.latencyProfile, 2)
+            veyra.latencyProfile = 0
+        }
         function test_lowest_latency_one_tap_keeps_quality_and_restores() {
             // A G-SYNC/FreeSync screen on an NVIDIA card, display sync Automatic before.
             veyra.nvidiaLowLatencyAvailable = true; veyra.nvidiaLowLatency = 0; veyra.vrrState = 4

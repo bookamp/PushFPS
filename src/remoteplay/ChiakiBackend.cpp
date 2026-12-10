@@ -64,6 +64,8 @@ struct ChiakiBackend::Impl {
     std::atomic<uint64_t> callbackRejected=0,transportErrors=0,assemblyErrors=0;
     std::atomic<int64_t> serverTargetBitrate=-1;
     std::atomic<uint64_t> qualityReports=0;
+    std::atomic<bool> displayBlocked=false;
+    std::atomic<uint64_t> displayBlockedEvents=0;
     // PS5 手柄控制: set before the session starts, read only by the callbacks.
     bool discardMedia=false;
     // Only the upstream audio/Opus callback thread reads/writes these fields.
@@ -123,6 +125,16 @@ struct ChiakiBackend::Impl {
             if(pcm.size()+size/2>600)pcm.clear();
             const auto at=pcm.size();pcm.resize(at+size/2);std::memcpy(pcm.data()+at,data,size);
         }catch(...){++self.errors;}
+    }
+    // Chiaki's control thread: the console starts or stops showing something it does not stream.
+    // Until 4.8 no sink was set, and Chiaki called the empty callback (a crash in the middle of a
+    // session; patch 0006 guards the call as well).
+    static void displayCallback(void* user,bool cantDisplay) noexcept {
+        if(!user)return;
+        auto& self=*static_cast<Impl*>(user);
+        if(!self.active.load())return;
+        self.displayBlocked.store(cantDisplay);
+        if(cantDisplay)++self.displayBlockedEvents;
     }
     static bool videoCallback(std::uint8_t* data,std::size_t size,
         const ChiakiVeyraVideoSampleInfo* info,void* user) noexcept {
@@ -220,6 +232,9 @@ BackendResult ChiakiBackend::start(const NativeConnectRequest& request,SessionIn
     }
     ChiakiAudioSink hapticSink{};hapticSink.user=&s;hapticSink.frame_cb=Impl::hapticsCallback;
     chiaki_session_set_haptics_sink(&s.session,&hapticSink);
+    ChiakiCtrlDisplaySink displaySink{};displaySink.user=&s;displaySink.cantdisplay_cb=Impl::displayCallback;
+    chiaki_session_ctrl_set_display_sink(&s.session,&displaySink);
+    s.displayBlocked=false;
     chiaki_session_set_event_cb(&s.session,Impl::eventCallback,&s);
     chiaki_session_set_veyra_video_sample_cb(&s.session,Impl::videoCallback,&s);
     s.active=true;
@@ -329,6 +344,7 @@ NativeSnapshot ChiakiBackend::snapshot()const{
     NativeSnapshot out{s.started.load(),s.connected.load(),s.warnings.load(),s.errors.load(),s.videoCallbacks.load(),s.audioCallbacks.load(),s.quitReason.load(),s.apiError.load()};
     out.callbackRejected=s.callbackRejected;out.transportErrors=s.transportErrors;out.assemblyErrors=s.assemblyErrors;
     out.serverTargetBitrate=s.serverTargetBitrate;out.qualityReports=s.qualityReports;
+    out.displayBlocked=s.displayBlocked.load();out.displayBlockedEvents=s.displayBlockedEvents.load();
     // Upstream packet window may reset itself; do not label this cumulative UDP.
     if(s.initialized)chiaki_packet_stats_get(&s.session.stream_connection.packet_stats,false,&out.packetReceived,&out.packetLost);
     // After a stopped session the PS5 may briefly still report RP_IN_USE.

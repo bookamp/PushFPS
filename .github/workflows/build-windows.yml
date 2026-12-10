@@ -219,7 +219,7 @@ jobs:
           git -C chiaki-clean submodule update -q --init --recursive
           git -C chiaki-clean worktree add -q --detach "$env:DEPS\chiaki-stage" $env:CHIAKI_COMMIT
           git -C chiaki-stage submodule update -q --init --recursive
-          foreach ($p in '0001-chiaki-msvc-vla-compat.patch', '0002-chiaki-video-metadata.patch', '0003-chiaki-feedback-history.patch', '0004-chiaki-pad-proc-no.patch', '0005-chiaki-socket-receive-buffer.patch') {
+          foreach ($p in '0001-chiaki-msvc-vla-compat.patch', '0002-chiaki-video-metadata.patch', '0003-chiaki-feedback-history.patch', '0004-chiaki-pad-proc-no.patch', '0005-chiaki-socket-receive-buffer.patch', '0006-chiaki-display-sink-guard.patch') {
             git -C chiaki-stage apply "$env:GITHUB_WORKSPACE\scripts\remoteplay\patches\$p"
             if ($LASTEXITCODE -ne 0) { Write-Host "::error::$p does not apply"; exit 1 }
           }
@@ -342,7 +342,8 @@ jobs:
             "-DVEYRA_FIDELITYFX2_ROOT=$env:DEPS\ffx2\Kits\FidelityFX" `
             "-DVEYRA_AMF_SDK_ROOT=$env:DEPS\amf\amf\public" `
             "-DVEYRA_NVOF_SDK_ROOT=$env:NVOF_SDK_ROOT" `
-            "-DVEYRA_ONNXRUNTIME_ROOT=$env:DEPS\pushflow\ort" "-DVEYRA_DIRECTML_ROOT=$env:DEPS\pushflow\dml" @dovi
+            "-DVEYRA_ONNXRUNTIME_ROOT=$env:DEPS\pushflow\ort" "-DVEYRA_DIRECTML_ROOT=$env:DEPS\pushflow\dml" `
+            "-DVEYRA_ORT_DML_ROOT=$env:DEPS\pushflow" @dovi
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build PushFPS.exe
@@ -372,7 +373,7 @@ jobs:
             Write-Host "$t exit $code"
             if ($code -ne 0) { $failed++ }
           }
-          foreach ($t in 'veyra_sound_profile_tests', 'veyra_push_audio_mix_tests', 'veyra_push_studio_sources_tests', 'veyra_push_benchmark_tests', 'veyra_push_hud_tests', 'veyra_push_adaptive_fg_tests', 'veyra_push_pacing_repair_tests', 'veyra_push_archive_paths_tests', 'veyra_push_crash_note_tests', 'veyra_push_compare_plan_tests', 'veyra_push_fg_health_tests', 'veyra_push_half_rate_tests', 'veyra_push_record_parts_tests', 'veyra_push_capture_audio_suggest_tests', 'veyra_push_record_quality_tests', 'veyra_push_compare_name_tests', 'veyra_push_caption_hold_tests', 'veyra_push_display_cap_tests', 'veyra_push_remote_sync_tests', 'veyra_push_pairing_input_tests', 'veyra_push_psn_sign_in_tests', 'veyra_push_retry_wait_tests', 'veyra_push_stream_size_tests', 'veyra_push_packet_stamps_tests', 'veyra_push_kbm_tests', 'veyra_push_stream_pad_tests', 'veyra_push_wasapi_clock_tests', 'veyra_push_pad_remap_tests', 'veyra_push_audio_recovery_tests', 'veyra_push_pad_registration_tests', 'veyra_push_annexb_tests', 'veyra_push_free_sync_tests', 'veyra_push_log_limiter_tests', 'veyra_push_boost_limiter_tests', 'veyra_push_pair_phase_tests', 'veyra_push_capture_device_pick_tests', 'veyra_push_capture_sharper_tests', 'veyra_push_timed_probe_tests', 'veyra_push_gpu_load_tests', 'veyra_push_ocr_tests', 'veyra_push_ocr_windows_tests', 'veyra_push_discord_presence_tests', 'veyra_push_native_files_tests', 'veyra_push_discord_client_tests', 'veyra_push_control_tests', 'veyra_push_clip_markers_tests', 'veyra_push_present_scaling_tests', 'veyra_push_hud_still_tests', 'veyra_push_overlay_tests', 'veyra_push_audio_trim_tests', 'veyra_push_compare_line_tests', 'veyra_push_measure_clock_tests', 'veyra_push_display_peak_tests', 'veyra_push_dolby_vision_tests', 'veyra_remoteplay_core_tests', 'veyra_push_perf_report_tests', 'veyra_push_half_approval_tests', 'veyra_push_view_crop_tests', 'veyra_push_flow_motion_tests', 'veyra_push_flow2_tests', 'veyra_push_flow_guard_tests', 'veyra_push_flow_predict_tests', 'veyra_push_response_tests', 'veyra_remoteplay_feedback_wire_tests', 'veyra_frame_input_tests', 'veyra_push_quality_tests', 'veyra_push_input_latency_tests', 'veyra_vrr_profile_tests') {
+          foreach ($t in 'veyra_sound_profile_tests', 'veyra_push_audio_mix_tests', 'veyra_push_studio_sources_tests', 'veyra_push_benchmark_tests', 'veyra_push_hud_tests', 'veyra_push_adaptive_fg_tests', 'veyra_push_pacing_repair_tests', 'veyra_push_archive_paths_tests', 'veyra_push_crash_note_tests', 'veyra_push_compare_plan_tests', 'veyra_push_fg_health_tests', 'veyra_push_half_rate_tests', 'veyra_push_record_parts_tests', 'veyra_push_capture_audio_suggest_tests', 'veyra_push_record_quality_tests', 'veyra_push_compare_name_tests', 'veyra_push_caption_hold_tests', 'veyra_push_display_cap_tests', 'veyra_push_remote_sync_tests', 'veyra_push_pairing_input_tests', 'veyra_push_psn_sign_in_tests', 'veyra_push_retry_wait_tests', 'veyra_push_stream_size_tests', 'veyra_push_packet_stamps_tests', 'veyra_push_kbm_tests', 'veyra_push_stream_pad_tests', 'veyra_push_wasapi_clock_tests', 'veyra_push_pad_remap_tests', 'veyra_push_audio_recovery_tests', 'veyra_push_pad_registration_tests', 'veyra_push_annexb_tests', 'veyra_push_free_sync_tests', 'veyra_push_log_limiter_tests', 'veyra_push_boost_limiter_tests', 'veyra_push_pair_phase_tests', 'veyra_push_capture_device_pick_tests', 'veyra_push_capture_sharper_tests', 'veyra_push_timed_probe_tests', 'veyra_push_gpu_load_tests', 'veyra_push_ocr_tests', 'veyra_push_ocr_windows_tests', 'veyra_push_discord_presence_tests', 'veyra_push_native_files_tests', 'veyra_push_discord_client_tests', 'veyra_push_control_tests', 'veyra_push_clip_markers_tests', 'veyra_push_present_scaling_tests', 'veyra_push_hud_still_tests', 'veyra_push_overlay_tests', 'veyra_push_audio_trim_tests', 'veyra_push_compare_line_tests', 'veyra_push_measure_clock_tests', 'veyra_push_display_peak_tests', 'veyra_push_dolby_vision_tests', 'veyra_remoteplay_core_tests', 'veyra_push_perf_report_tests', 'veyra_push_half_approval_tests', 'veyra_push_view_crop_tests', 'veyra_push_flow_motion_tests', 'veyra_push_flow2_tests', 'veyra_push_flow_guard_tests', 'veyra_push_flow_predict_tests', 'veyra_push_response_tests', 'veyra_remoteplay_feedback_wire_tests', 'veyra_frame_input_tests', 'veyra_push_quality_tests', 'veyra_push_input_latency_tests', 'veyra_vrr_profile_tests', 'veyra_push_preset_compat_tests', 'veyra_preset_library_tests', 'veyra_live_timing_tests', 'veyra_presentation_worker_tests', 'veyra_adaptive_target_fps_tests', 'veyra_buffering_gate_tests', 'veyra_capture_auto_adapt_tests', 'veyra_realtime_preview_tests', 'veyra_tearing_detector_tests') {
             cmake --build $env:BUILD --target $t --parallel
             if ($LASTEXITCODE -ne 0) { Write-Host "::error::$t did not build"; $failed++; continue }
             $exe = Get-ChildItem $env:BUILD -Recurse -Filter "$t.exe" | Select-Object -First 1
@@ -570,7 +571,7 @@ jobs:
           $env:QML_DISABLE_DISK_CACHE = '1'
           Push-Location $stage
           $failed = 0
-          foreach ($t in 'tst_push_quick_setup', 'tst_push_picture_sound', 'tst_push_nis', 'tst_push_optimize', 'tst_push_presets', 'tst_push_appearance', 'tst_push_hud', 'tst_push_plug_and_play', 'tst_push_intro', 'tst_push_stream', 'tst_push_ps5_pairing', 'tst_push_compare', 'tst_push_record', 'tst_push_kbm', 'tst_push_studio', 'tst_push_watch', 'tst_push_layout', 'tst_push_crop', 'tst_push_frame_input', 'tst_push_tools', 'tst_push_flow2', 'tst_push_diagnose', 'tst_push_read_text', 'tst_push_tour', 'tst_push_pro_panel', 'tst_push_design', 'tst_push_discord') {
+          foreach ($t in 'tst_push_quick_setup', 'tst_push_picture_sound', 'tst_push_nis', 'tst_push_optimize', 'tst_push_presets', 'tst_push_appearance', 'tst_push_hud', 'tst_push_plug_and_play', 'tst_push_intro', 'tst_push_stream', 'tst_push_ps5_pairing', 'tst_push_compare', 'tst_push_record', 'tst_push_kbm', 'tst_push_studio', 'tst_push_watch', 'tst_push_layout', 'tst_push_crop', 'tst_push_frame_input', 'tst_push_tools', 'tst_push_flow2', 'tst_push_diagnose', 'tst_push_read_text', 'tst_push_tour', 'tst_push_pro_panel', 'tst_push_design', 'tst_push_discord', 'tst_push_vfg_perf') {
             & .\veyra_qml_quick_tests.exe -platform offscreen -input "qml-tests\$t.qml" -o "$t.txt,txt" 2>&1 | Out-Host
             $code = $LASTEXITCODE
             Get-Content "$t.txt" -ErrorAction SilentlyContinue | Out-Host
@@ -814,6 +815,27 @@ jobs:
             Write-Host 'Test build: its own folder and shortcuts, a copy of the settings once, the installed PushFPS untouched; uninstall removes only itself.'
           }
 
+      # The VFG performance edition (4.8) runs NVIDIA VFG's model through DirectML on the ONNX Runtime PushFPS
+      # ships for PushFlow. The test is copied beside the installed PushFPS.exe and does the whole thing there:
+      # finds the runtime and NVIDIA's own file where the program finds them, builds the model, makes a 3X pair
+      # for High and Medium and checks the made frames (tests/integration/PushVfgPerfTests.cpp). The runner has
+      # Windows' software renderer only: this says the path works, nothing about a real card's speed.
+      - name: VFG performance edition in the installed PushFPS (software renderer)
+        if: ${{ !cancelled() && steps.buildexe.outcome == 'success' }}
+        timeout-minutes: 30
+        run: |
+          cmake --build $env:BUILD --target veyra_push_vfg_perf_tests --parallel
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::veyra_push_vfg_perf_tests did not build"; exit 1 }
+          $exe = Get-ChildItem $env:BUILD -Recurse -Filter 'veyra_push_vfg_perf_tests.exe' | Select-Object -First 1
+          if (-not $exe) { Write-Host "::error::veyra_push_vfg_perf_tests.exe not built"; exit 1 }
+          if (-not (Test-Path D:\pf-install\PushFPS.exe)) { Write-Host "::error::no installed PushFPS to run it in (the install test did not get that far)"; exit 1 }
+          Copy-Item $exe.FullName D:\pf-install\veyra_push_vfg_perf_tests.exe
+          & D:\pf-install\veyra_push_vfg_perf_tests.exe 2>&1 | Out-Host
+          $code = $LASTEXITCODE
+          Write-Host "veyra_push_vfg_perf_tests exit $code"
+          Remove-Item D:\pf-install\veyra_push_vfg_perf_tests.exe -ErrorAction SilentlyContinue
+          if ($code -ne 0) { exit 1 }
+
       # Corresponding source of the streaming libraries compiled into PushFPS.exe: Chiaki-ng with
       # Veyra's patches applied (AGPL-3.0 with the OpenSSL exception), moonlight-common-c with ENet
       # and nanors (GPL-3.0 / MIT), and the vcpkg recipes of the static libraries (OpenSSL, Opus,
@@ -991,7 +1013,7 @@ jobs:
     permissions:
       contents: write
     env:
-      GH_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ secrets.UPSTREAM_SYNC_PAT || github.token }}
       TAG: ${{ inputs.release_tag || github.ref_name }}
       FULL_RELEASE: ${{ (github.event_name == 'workflow_dispatch' && !inputs.full_release) && 'false' || 'true' }}
       UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}

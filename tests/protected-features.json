@@ -70,7 +70,7 @@
     },
     {
      "file": "src/pipeline/EnhanceGraph.cpp",
-     "contains": "amfFrcActive() || pushFlowActive() ||"
+     "contains": "rifeActive() || pushFlowActive() ||"
     },
     {
      "file": "tests/qml/quick/tst_push_optimize.qml",
@@ -1741,7 +1741,7 @@
     },
     {
      "file": "include/veyra/engine/EnhancementSettings.h",
-     "contains": "backend!=FrameGenerationBackend::Vfg&&backend!=FrameGenerationBackend::AmdFrc&&backend!=FrameGenerationBackend::PushFlow"
+     "contains": "backend!=FrameGenerationBackend::AmdFrc&&backend!=FrameGenerationBackend::PushFlow&&"
     }
    ]
   },
@@ -1825,7 +1825,7 @@
     },
     {
      "file": "src/pipeline/EnhanceGraph.cpp",
-     "contains": "return overlay_?overlay_->input(parity):subtitles_?subtitles_->input(parity):videoFrame_[parity].Get();"
+     "contains": "return overlay_?overlay_->input(parity):subtitles_?subtitles_->input(parity):fgInput(parity);"
     },
     {
      "file": "tests/integration/PushGpuTests.cpp",
@@ -1867,7 +1867,7 @@
     },
     {
      "file": "src/pipeline/EnhanceGraph.cpp",
-     "contains": "fe.hdr=hdr10Output();fe.backbuffer=colour;"
+     "contains": "fe.hdr=hdr10Output();fe.backbuffer=fgFrame;"
     },
     {
      "file": "tests/qml/quick/tst_push_quick_setup.qml",
@@ -2513,7 +2513,7 @@
   },
   {
    "id": "F96",
-   "what": "A game hitch (a pair of real frames further apart than the content interval) does not hold the learned pair phase high for the pairs after it: what the pair needs because of its own spacing is left out of the readings and of the kept phase, against the steady content interval, not the pair's own",
+   "what": "The rule that takes a game hitch's own spacing out of the learned pair phase (LivePairLatency::spacingExcess, LiveSteadyInterval) holds as a pure rule. Since 4.8 the engine's pacing is the engine release 2.2.5's, which learns a stretched pair like any other and bounds the phase with its own cap; the rule is kept with its test for when it is wired in again",
    "guards": [
     {
      "file": "tests/unit/PushPairPhaseTests.cpp",
@@ -2526,12 +2526,8 @@
      "contains": "two in a row are still not a new rate"
     },
     {
-     "file": "src/engine/EngineController.cpp",
-     "contains": "LivePairLatency::spacingExcess("
-    },
-    {
-     "file": "src/engine/EngineController.cpp",
-     "contains": "pairSteadyInterval.observe(liveInterval)"
+     "file": "include/veyra/engine/LivePairLatency.h",
+     "contains": "static int64_t spacingExcess("
     }
    ],
    "needs_hardware": "a capture card with a console game that misses refreshes (or lowlat-probe gen --hitch-every)"
@@ -2638,7 +2634,7 @@
     },
     {
      "file": "src/source/CaptureCardSource.cpp",
-     "contains": "if(!p.audioSession&&!p.vendorAudio){"
+     "contains": "if(!p.audioSession)p.audioRecovery.disable();"
     }
    ],
    "needs_hardware": "a capture card whose DirectShow sound input stalls, or HDMI passthrough to a receiver"
@@ -2697,7 +2693,7 @@
    "guards": [
     {
      "file": "src/source/ScreenCaptureSource.cpp",
-     "contains": "made=createCaptureItemOnSta(window,monitor,p.item);"
+     "contains": "createCaptureItemOnSta(window,monitor,agileItem,createHr);"
     }
    ],
    "needs_hardware": "Windows with a window whose capture item is refused on a multithreaded apartment"
@@ -2734,6 +2730,108 @@
     }
    ],
    "needs_hardware": "a Windows PC with PushFPS installed by its installer, a real single-player game and a Steam library"
+  },
+  {
+   "id": "F106",
+   "what": "Presets and sessions saved by PushFPS 4.7.1 are read by this version exactly as 4.7.1 read them (PushFlow stays method 7, PushFPS's NIS upscaler 6, the original 60 -> 30 mode is accepted in files of the older versions, the retired automatic multiplier's files load), and the library file written last is the one read",
+   "guards": [
+    {
+     "file": "tests/unit/PushPresetCompatTests.cpp",
+     "ci": "veyra_push_preset_compat_tests",
+     "contains": "PushFlow is 7, PushFPS's NIS is 6, 60 -> 30 original is 6"
+    },
+    {
+     "file": "tests/unit/PushPresetCompatTests.cpp",
+     "ci": "veyra_push_preset_compat_tests",
+     "contains": "the library file written last is the one read"
+    },
+    {
+     "file": "tests/data/presets-4.7.1/expected.txt",
+     "contains": "content=6"
+    },
+    {
+     "file": "src/engine/PresetLibrary.cpp",
+     "contains": "if(!validContentRate(ContentRate(content))){"
+    },
+    {
+     "file": "src/engine/PresetLibrary.cpp",
+     "contains": "(fgBackend==9&&version>=25)"
+    },
+    {
+     "file": "tests/unit/PresetLibraryTests.cpp",
+     "ci": "veyra_preset_library_tests",
+     "contains": "takeAside(sidecar, damagedBytes)"
+    }
+   ],
+   "needs_hardware": "a PC that was updated from PushFPS 4.7.1 with presets and game profiles of its own"
+  },
+  {
+   "id": "F107",
+   "what": "The VFG performance edition (4.8): off unless switched on, NVIDIA cards only, runs on the one ONNX Runtime and DirectML PushFPS ships for PushFlow (never a second copy, never a folder named by the environment or the user's data folder), drops its wish for the run when the engine takes it back, and is run end to end in the installed program by the build",
+   "guards": [
+    {
+     "file": "tests/qml/quick/tst_push_vfg_perf.qml",
+     "ci": "tst_push_vfg_perf",
+     "contains": "function test_the_performance_edition_is_off_unless_switched_on()"
+    },
+    {
+     "file": "tests/qml/quick/tst_push_vfg_perf.qml",
+     "ci": "tst_push_vfg_perf",
+     "contains": "function test_it_cannot_be_switched_where_the_card_or_the_files_do_not_allow_it()"
+    },
+    {
+     "file": "tests/integration/PushVfgPerfTests.cpp",
+     "ci": "veyra_push_vfg_perf_tests",
+     "contains": "the ONNX Runtime and DirectML in the process are the files PushFlow uses"
+    },
+    {
+     "file": "tests/integration/PushVfgPerfTests.cpp",
+     "ci": "veyra_push_vfg_perf_tests",
+     "contains": "the box stands where it should (within 6 pixels)"
+    },
+    {
+     "file": "src/pipeline/VfgAmdDmlBackend.cpp",
+     "contains": "fs::path pushFlowRuntimeDir() { return runtime::localRuntimeDirectory() / L\"pushflow\"; }"
+    },
+    {
+     "file": "include/veyra/engine/EnhancementSettings.h",
+     "contains": "bool vfgPerfOptimized=false;"
+    },
+    {
+     "file": "src/ui/PlayerUiFacade.cpp",
+     "contains": "settings.vfgPerfOptimized=vfgPerfWanted_;"
+    },
+    {
+     "file": "src/ui/bridge/Hardware.cpp",
+     "contains": "cap[\"perfAvailable\"] = cap.value(\"available\").toBool() && gpu.vendor == 0x10DE && files;"
+    }
+   ],
+   "needs_hardware": "an NVIDIA RTX card with VFG installed, at 3X or 4X on Medium and High"
+  },
+  {
+   "id": "F108",
+   "what": "Hitch fill (4.8, the engine's extra generated frame for a pair of real frames a game hitch stretched): off unless switched on, carried by every settings request, and its row says when the engine acts on it (NVIDIA VFG at 2X with duplicate removal at 60 -> 30)",
+   "guards": [
+    {
+     "file": "tests/qml/quick/tst_push_vfg_perf.qml",
+     "ci": "tst_push_vfg_perf",
+     "contains": "function test_hitch_fill_is_off_unless_switched_on_and_says_when_it_acts()"
+    },
+    {
+     "file": "src/ui/PlayerUiFacade.cpp",
+     "contains": "settings.fgSmooth=hitchFillWanted_;"
+    },
+    {
+     "file": "include/veyra/engine/EnhancementSettings.h",
+     "contains": "bool fgSmooth=false;"
+    },
+    {
+     "file": "tests/unit/LivePresentationTimingTests.cpp",
+     "ci": "veyra_live_timing_tests",
+     "contains": "CudaSliceGuard::holdUntil"
+    }
+   ],
+   "needs_hardware": "an NVIDIA RTX card and a 30 FPS console game through a capture card at 60 -> 30 with VFG at 2X"
   }
- ]
+]
 }

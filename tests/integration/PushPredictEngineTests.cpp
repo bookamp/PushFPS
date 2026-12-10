@@ -150,7 +150,30 @@ int wmain(int argc, wchar_t** argv) {
                   << p.superseded << (p.failed ? ", FAILED: " + narrow(p.status) : std::string()) << std::endl;
     };
 
+    // What the engine logged during one run, so a run that went wrong on a build machine can be read
+    // without its log file (errors and warnings, PushFlow's own lines, the admission and its reasons).
+    const auto logSize = [&] { std::error_code e; const auto n = std::filesystem::file_size(out / "engine.log", e); return e ? std::uintmax_t(0) : n; };
+    const auto runLog = [&](const char* name, std::uintmax_t from) {
+        std::ifstream in(out / "engine.log", std::ios::binary);
+        in.seekg(std::streamoff(from));
+        std::vector<std::string> trouble, flow, reasons, admits, preparing; std::string line;
+        while (std::getline(in, line)) {
+            if (line.find("[ERROR]") != std::string::npos || line.find("[WARN") != std::string::npos) trouble.push_back(line);
+            else if (line.find("[pushflow") != std::string::npos) flow.push_back(line);
+            else if (line.find("[fg-reasons]") != std::string::npos) reasons.push_back(line);
+            else if (line.find("admission") != std::string::npos) admits.push_back(line);
+            else if (line.find("prepar") != std::string::npos || line.find("background") != std::string::npos) preparing.push_back(line);
+        }
+        const auto show = [&](const char* what, const std::vector<std::string>& lines, size_t first, size_t last) {
+            for (size_t i = 0; i < lines.size(); ++i)
+                if (i < first || i + last >= lines.size()) std::cout << "PREDICT_ENGINE RUN " << name << " " << what << ": " << lines[i].substr(0, 300) << std::endl;
+        };
+        show("trouble", trouble, 10, 0); show("pushflow", flow, 4, 2); show("reasons", reasons, 0, 2); show("admission", admits, 1, 2); show("preparing", preparing, 4, 1);
+    };
+
+    auto before = logSize();
     const Played plain = play(false, false, out, 75);
+    runLog("in-between", before);
     say("in-between frames", plain);
     check(plain.started && !plain.failed, "the engine plays the live source with PushFlow and comes to rest");
     check(plain.real >= 34, "its real frames reach the screen (" + std::to_string(plain.real) + ")");
@@ -160,7 +183,9 @@ int wmain(int argc, wchar_t** argv) {
     const bool generates = plain.generated >= 6;
     std::cout << "PREDICT_ENGINE INFO in-between frames reached the screen: " << (generates ? "yes" : "no") << std::endl;
 
+    before = logSize();
     const Played ahead = play(true, false, out, 150);
+    runLog("predict", before);
     say("Predict", ahead);
     check(ahead.started && !ahead.failed, "with Predict on the engine plays the live source and comes to rest");
     check(ahead.real >= 34, "its real frames reach the screen (" + std::to_string(ahead.real) + ")");
@@ -185,7 +210,9 @@ int wmain(int argc, wchar_t** argv) {
 
     // PushFlow 2's Dual on top: the engine hands the recorder's two frames to the presenter at the presents
     // of the real frame and of its forecast. (That the recorder then takes them is not seen from here.)
+    before = logSize();
     const Played both = play(true, true, out, 150);
+    runLog("dual", before);
     say("Predict and Dual", both);
     std::cout << "PREDICT_ENGINE Predict and Dual: Dual '" << both.dual << "', handed to recordings " << both.dualReal << " real frames and " << both.dualBetween << " in-between frames" << std::endl;
     check(both.started && !both.failed && both.real >= 34, "with Dual on the engine plays the live source and comes to rest (" + std::to_string(both.real) + " real frames)");

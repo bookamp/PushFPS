@@ -115,6 +115,7 @@ QtObject {
     // Off by default, as before these existed: only the low latency test turns them on.
     property bool nvidiaLowLatencyAvailable: false
     property int nvidiaLowLatency: 0
+    property int latencyProfile: 0
     property bool fgLowQueue: false
     property int vrrState: 0
     property bool vrrAmd: false

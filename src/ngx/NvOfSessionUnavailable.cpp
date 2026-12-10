@@ -20,8 +20,8 @@ bool NvOfSession::builtWithSdk() { return false; }
 
 NvOfSession::~NvOfSession() = default;
 
-bool NvOfSession::initialize(ID3D12Device*, ID3D12Resource*, ID3D12Resource*, ID3D12Resource*, ID3D12Resource*,
-                             const Desc&, Status& status)
+// (Since the engine release 2.2.5 a session can be prepared before its textures exist; here that fails the same way.)
+bool NvOfSession::prepare(ID3D12Device*, uint32_t, uint32_t, uint32_t, Status& status, bool)
 {
     veyra::log::warn("nvof", "this build has no NVIDIA Optical Flow SDK; NVOF is unavailable");
     initialized_ = false;
@@ -29,7 +29,13 @@ bool NvOfSession::initialize(ID3D12Device*, ID3D12Resource*, ID3D12Resource*, ID
     return false;
 }
 
-bool NvOfSession::execute(uint64_t, Status& status)
+bool NvOfSession::initialize(ID3D12Device* device, ID3D12Resource*, ID3D12Resource*, ID3D12Resource*, ID3D12Resource*,
+                             const Desc& desc, Status& status)
+{
+    return prepare(device, desc.width, desc.height, desc.gridSize, status);
+}
+
+bool NvOfSession::execute(uint64_t, Status& status, bool)
 {
     status = Status::DeviceFailure;
     return false;

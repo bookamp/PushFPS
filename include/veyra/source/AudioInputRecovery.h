@@ -22,7 +22,7 @@ public:
         if(blocks!=blocks_){blocks_=blocks;progressAt_=now;attempts_=0;retryAt_=0;return false;}
         if(attempts_>=kMaxAttempts)return false;
         if(now<progressAt_||now-progressAt_<3000||now<retryAt_)return false;
-        ++attempts_;retryAt_=now+attempts_*1000;return true;
+        ++attempts_;retryAt_=now+std::min(attempts_,5u)*1000;return true;
     }
 };
 }

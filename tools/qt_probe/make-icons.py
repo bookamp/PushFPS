@@ -71,6 +71,9 @@ EXTRA = {
     # PushFPS 4.5.4: the window's own maximise and restore, so they no longer look like full screen ("max").
     "winmax": '<rect x="4" y="4" width="16" height="16" rx="1"/>',
     "winrestore": '<rect x="4" y="8" width="13" height="13" rx="1"/><path d="M8 4h11a1 1 0 0 1 1 1v11"/>',
+    "more": '<circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/><circle cx="5" cy="12" r="1.2"/>',
+    "volx": '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/>',
+    "lock": '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
 }
 for name, svg in EXTRA.items():
     icons[name] = "".join(element(t, at) for t, at in re.findall(r"<(\w+)([^>]*)/>", svg))

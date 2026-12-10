@@ -32,7 +32,7 @@ jobs:
         run: |
           out=$(python3 -B scripts/i18n/extract.py --check)
           echo "$out"
-          echo "$out" | grep -qE "dropped=\[\] missing=\{('[^']+': 0(, )?)+\} placeholder problems=0"
+          echo "$out" | grep -qE "added=0 dropped=0 missing=\{('[^']+': 0(, )?)+\} placeholder problems=0"
           # --check never writes; also prove the catalog is exactly what extract.py would produce.
           cp i18n/catalog.json /tmp/catalog.json
           python3 -B scripts/i18n/extract.py > /dev/null

@@ -40,7 +40,7 @@ jobs:
     if: ${{ !inputs.private_draft }}
     runs-on: ubuntu-24.04
     env:
-      GH_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ secrets.UPSTREAM_SYNC_PAT || github.token }}
       TAG: ${{ inputs.release_tag }}
       FULL_RELEASE: ${{ inputs.full_release && 'true' || 'false' }}
       NOTES_ONLY: ${{ inputs.notes_only && 'true' || 'false' }}

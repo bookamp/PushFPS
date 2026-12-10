@@ -340,7 +340,7 @@ bool QmlPlayerBridge::setPreference(const QString& key, const QVariant& value) {
                                    // 设置 → 外观 → 启动音乐 and the music button (Main.qml); unset = off in PushFPS.
                                    "introMusic", "exclusionOverlay",
                                    // PushFPS: on-screen latency readout, fullscreen on connect, window on top.
-                                   "pushLatencyOverlay", "pushHudStill", "pushCrosshairHold", "pushSubtitleHold", "pushRecordAsk", "pushAutoFullscreen", "pushAlwaysOnTop", "pushSunset",
+                                   "pushLatencyOverlay", "pushHudStill", "pushCrosshairHold", "pushSubtitleHold", "pushVfgPerf", "pushHitchFill", "pushRecordAsk", "pushAutoFullscreen", "pushAlwaysOnTop", "pushSunset",
                                    // PushFPS ambient fill (engine/PushAmbient.h): the bars beside the picture.
                                    "pushAmbientFill",
                                    // PushFPS: the picture resized to the window with the fine path (engine/PushPresentScaling.h).
@@ -787,6 +787,35 @@ void QmlPlayerBridge::applyPreference(const QString& key) {
         veyra::log::info("crosshair-hold", std::format("switch={} changed={} playing={} multiplier={} method={} rebuilds the graph now={}", on, changed,
                                                        impl_->snapshot.running, int(settings().multiplier), int(settings().frameGenerationBackend), rebuilds));
         if (rebuilds) impl_->engine.refreshGraph();
+    }
+    else if (key == QLatin1String("pushVfgPerf")) {
+        // The VFG performance edition: off unless switched on, and off for a run started with --safe-mode.
+        // The wish travels with every settings request (PlayerUiFacade::applySettings); a change asks for the
+        // current settings again so the engine rebuilds VFG the other way.
+        const bool on = impl_->prefBool("pushVfgPerf", false) && !pushflow2::emergencyOff();
+        const bool changed = impl_->facade.vfgPerfWanted() != on || impl_->facade.vfgPerfFailed();
+        impl_->facade.setVfgPerfWanted(on);
+        veyra::log::info("vfg-perf", std::format("switch={} changed={} method={} quality={} multiplier={}", on, changed,
+                                                 int(settings().frameGenerationBackend), int(settings().vfgQuality), int(settings().multiplier)));
+        if (changed) {
+            if (!impl_->commit(settings())) emit notice(tr("VFG 性能优化版切换未被接受，原设置保留"), true);
+            emit settingsChanged();
+            emitChainChanged();
+        }
+    }
+    else if (key == QLatin1String("pushHitchFill")) {
+        // Hitch fill (the engine's fgSmooth): off unless switched on, and off for a run started with --safe-mode.
+        // Carried by every settings request (PlayerUiFacade::applySettings); a change asks for the settings again.
+        const bool on = impl_->prefBool("pushHitchFill", false) && !pushflow2::emergencyOff();
+        const bool changed = impl_->facade.hitchFillWanted() != on;
+        impl_->facade.setHitchFillWanted(on);
+        veyra::log::info("hitch-fill", std::format("switch={} changed={} method={} multiplier={} content={}", on, changed,
+                                                   int(settings().frameGenerationBackend), int(settings().multiplier), int(settings().content)));
+        if (changed) {
+            if (!impl_->commit(settings())) emit notice(tr("卡顿补位切换未被接受，原设置保留"), true);
+            emit settingsChanged();
+            emitChainChanged();
+        }
     }
     else if (key == QLatin1String("pushSubtitleHold")) {
         // Subtitle Hold (pipeline/PushOverlay.h, the subtitle band): as Crosshair Hold, its own switch.
@@ -1404,9 +1433,9 @@ QString QmlPlayerBridge::fileThumbnailId(const QString& path, double seconds) co
 
 QString QmlPlayerBridge::capturePreviewUrl() const {
     const auto& s = impl_->snapshot;
-    if (!s.running || s.posterRgba.empty() || !s.posterWidth || !s.posterHeight) return {};
+    if (!s.running || !s.posterRgba || s.posterRgba->empty() || !s.posterWidth || !s.posterHeight) return {};
     if (impl_->posterSession != s.sessionId || impl_->posterUrl.isEmpty()) {
-        const QImage image(s.posterRgba.data(), int(s.posterWidth), int(s.posterHeight), int(s.posterWidth * 4),
+        const QImage image(s.posterRgba->data(), int(s.posterWidth), int(s.posterHeight), int(s.posterWidth * 4),
                            QImage::Format_RGBA8888);
         QByteArray png;
         QBuffer buffer(&png);

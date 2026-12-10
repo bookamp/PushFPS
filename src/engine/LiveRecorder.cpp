@@ -1490,6 +1490,12 @@ void LiveRecorder::stop(const std::wstring& note){
 }
 
 bool LiveRecorder::active() const{std::lock_guard lock(s_->m);return s_->armed;}
+// The engine hands every recorder its capture overlay stack (Veyra 2.2.5 draws subtitles and its game
+// HUD into recordings from it). PushFPS publishes nothing there, so a recording is the picture as before.
+void LiveRecorder::setOverlays(OverlayStack*){}
+// While a recording, replay buffer or stream is armed, every presented frame is recorded inside
+// present(), so the presentation worker must not prepare the next frame ahead (as in Veyra 2.2.5).
+bool LiveRecorder::blocksPrepareAhead() const{return active();}
 bool LiveRecorder::wantsRawFrames() const{std::lock_guard lock(s_->m);return s_->armed&&s_->settings.compare&&!s_->replayMode&&!s_->streamMode;}
 
 RecordingStatus LiveRecorder::status() const{

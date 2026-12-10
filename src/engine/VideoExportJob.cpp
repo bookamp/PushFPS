@@ -106,7 +106,10 @@ bool exportVideo(const std::wstring& input,const std::wstring& output,PlayerOpti
         // One description for the whole job: the stage rules (which SR runs,
         // whether NR/FG are available) come from the same place the preview uses.
         StageRequest stages;stages.nr=options.nr;stages.sr=options.sr;stages.fg=options.fg;stages.fgMultiplier=options.fgMultiplier;
-        stages.width=info.width;stages.height=info.height;stages.exportJob=true;stages.nvidiaAdapter=nvidiaAdapter;stages.amdNr=amdNrExport;
+        stages.width=info.width;stages.height=info.height;stages.exportJob=true;stages.nvidiaAdapter=nvidiaAdapter;stages.amdNr=amdNrExport;stages.amdAdapter=amdAdapter;
+        if(options.sr&&amdVideoSr(options.settings.videoSrQuality)&&!amdAdapter){
+            failureReason=L"AMD VideoSR 需要在 AMD 显卡上处理";break;
+        }
         const auto plan=describeStages(stages,options.snapshot(),gd);
         // Export keeps the standard DLSS-G model: quality first, no latency to save.
         gd.dlssgLite=false;
@@ -129,25 +132,30 @@ bool exportVideo(const std::wstring& input,const std::wstring& output,PlayerOpti
                 step.parameterIndex,step.resourceIndex,step.input.width,step.input.height,
                 step.processing.width,step.processing.height,step.output.width,step.output.height));
         }
-        if(options.sr&&!srAvailable)fgNote+=fgNote.empty()?L"当前显卡不能使用所选超分，本次导出关闭超分":L"；当前显卡不能使用所选超分，本次导出关闭超分";
-        if(!nvidiaFeatures&&srAvailable)fgNote+=fgNote.empty()?L"本次导出使用 AMD FSR 超分":L"；本次导出使用 AMD FSR 超分";
+        if(options.sr&&!srAvailable){
+            if(!fgNote.empty())fgNote+=L"；";
+            fgNote+=spatialVideoSr(options.settings.videoSrQuality)?L"片源已达到目标尺寸。调高目标尺寸可启用此算法。":
+                L"当前显卡不能使用所选超分，本次导出关闭超分";
+        }
+        if(!nvidiaFeatures&&srAvailable&&options.settings.videoSrQuality==kVideoSrFsr)fgNote+=fgNote.empty()?L"本次导出使用 AMD FSR 超分":L"；本次导出使用 AMD FSR 超分";
         gd.runtimeAbsPath=runtime::localRuntimeDirectory().wstring();
         // Keep the requested multiplier. Changing it after initialization fails
         // would produce a successful-looking file with different settings.
         bool graphReady=false,fgFailure=false;
         auto startGraph=[&](bool fg,uint32_t multiplier){
             gd.enableFg=fg;gd.fgMultiplier=fg?multiplier:1;
-            if(graph.initialize(gd)&&graph.createViews()){graphReady=true;return;}
+            if(graph.initialize(gd,&cancel)&&!cancel&&graph.createViews()){graphReady=true;return;}
+            if(cancel){graph.shutdown();return;}
             if(graph.failedBackend()==FailedBackend::VideoHdr||(gd.convertVideoHdr()&&!gd.enableNr&&!gd.enableSr&&!gd.enableFg&&graph.failedBackend()==FailedBackend::NgxCore)){
                 graph.shutdown();
                 gd.videoHdr.enabled=false;gd.hdrOutput=gd.hdrInput;
                 fgNote+=L"；RTX Video HDR 初始化失败，本次保留 SDR（错误码见日志）";
-                if(graph.initialize(gd)&&graph.createViews()){graphReady=true;return;}
+                if(graph.initialize(gd,&cancel)&&!cancel&&graph.createViews()){graphReady=true;return;}
             }
             fgFailure=graph.failedBackend()==FailedBackend::Fg;
             graph.shutdown();
         };
-        if(options.fg&&!exportFrameGenerationSupported(options.settings.frameGenerationBackend,nvidiaFeatures)){
+        if(options.fg&&!gd.enableFg){
             failureReason=L"当前导出设备不能执行所选补帧后端，未替换后端或降低倍率";break;
         }
         if(options.fg){
@@ -187,9 +195,7 @@ bool exportVideo(const std::wstring& input,const std::wstring& output,PlayerOpti
         auto freePacket=[](AVPacket* p){av_packet_free(&p);};
         std::unique_ptr<AVPacket,decltype(freePacket)> pendingVideo(av_packet_alloc(),freePacket);
         if(!pendingVideo)break;
-        // PushFPS 4.6.1: an encoder that publishes no sequence header at open (Intel Quick Sync) gets the
-        // container's header written just before its first frame, with the parameter sets that frame carries.
-        auto writeHeaderIfReady=[&]()->bool{
+        auto writeHeaderIfReady=[&](){
             if(headerWritten)return true;
             if(!encoder)return false;
             const auto headers=encoder->headers();
@@ -243,7 +249,7 @@ bool exportVideo(const std::wstring& input,const std::wstring& output,PlayerOpti
         if(!encoder->headers().empty()){
             if(!writeHeaderIfReady())break;
         }else{
-            veyra::log::info("export","encoder has published no sequence header yet; the file header is written with its first frame");
+            veyra::log::info("export","encoder deferred sequence header; will write mux header before first encoded packet");
         }
         uint64_t sourceCount=0,generatedCount=0,holdCount=0;int64_t outputIndex=0;bool error=false;std::shared_ptr<pipeline::FrameLease> lastReal;
         double previousPts=0;int64_t lastOutputUs=-1;ContinuousTimeline timeline;

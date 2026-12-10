@@ -438,6 +438,7 @@ bool MfVideoEncoder::setupTypes(){
     return true;
 }
 
+
 bool MfVideoEncoder::readExtradata(){
     ComPtr<IMFMediaType> current;
     if(FAILED(transform_->GetOutputCurrentType(outputId_,&current))||!current){

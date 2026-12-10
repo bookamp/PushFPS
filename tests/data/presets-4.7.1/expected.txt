@@ -1,0 +1,30 @@
+library entries=4
+entry name=preset 0 kind=0 contents=31 fgBackend=7 fgMult=3 fgQ=2 hasFlow=1 hasGlobals=1
+  as-settings fg=7 mult=3 vfgQ=2 sr=1 srQ=6 srTarget=1 nr=0 layers=0 hudLock=0 adaptive=0 pacing=0 content=6 flow=1 excl=0 r0=0.000,0.000,0.000,0.000 exposure=0.250
+entry name=preset 1 kind=0 contents=31 fgBackend=4 fgMult=2 fgQ=2 hasFlow=1 hasGlobals=1
+  as-settings fg=4 mult=2 vfgQ=2 sr=0 srQ=2 srTarget=1 nr=0 layers=0 hudLock=0 adaptive=0 pacing=0 content=5 flow=1 excl=1 r0=0.100,0.200,0.600,0.800 exposure=0.250
+entry name=preset 2 kind=0 contents=31 fgBackend=2 fgMult=2 fgQ=1 hasFlow=1 hasGlobals=1
+  as-settings fg=2 mult=2 vfgQ=1 sr=1 srQ=5 srTarget=1 nr=0 layers=0 hudLock=0 adaptive=0 pacing=0 content=1 flow=1 excl=0 r0=0.000,0.000,0.000,0.000 exposure=0.250
+entry name=preset 3 kind=0 contents=31 fgBackend=6 fgMult=2 fgQ=1 hasFlow=1 hasGlobals=1
+  as-settings fg=6 mult=2 vfgQ=1 sr=0 srQ=2 srTarget=1 nr=0 layers=0 hudLock=0 adaptive=0 pacing=0 content=6 flow=1 excl=0 r0=0.000,0.000,0.000,0.000 exposure=0.250
+session 0 active=0 valid=1
+  as-settings fg=7 mult=3 vfgQ=2 sr=1 srQ=6 srTarget=1 nr=0 layers=0 hudLock=0 adaptive=0 pacing=0 content=6 flow=1 excl=0 r0=0.000,0.000,0.000,0.000 exposure=0.250
+session 1 active=1 valid=1
+  as-settings fg=4 mult=2 vfgQ=2 sr=0 srQ=2 srTarget=1 nr=0 layers=0 hudLock=0 adaptive=0 pacing=1 content=5 flow=1 excl=1 r0=0.100,0.200,0.600,0.800 exposure=0.250
+session 2 active=0 valid=1
+  as-settings fg=2 mult=2 vfgQ=1 sr=1 srQ=5 srTarget=1 nr=0 layers=0 hudLock=0 adaptive=0 pacing=0 content=1 flow=1 excl=0 r0=0.000,0.000,0.000,0.000 exposure=0.250
+session 3 active=0 valid=1
+  as-settings fg=6 mult=2 vfgQ=1 sr=0 srQ=2 srTarget=1 nr=0 layers=0 hudLock=0 adaptive=0 pacing=0 content=6 flow=1 excl=0 r0=0.000,0.000,0.000,0.000 exposure=0.250
+session 4 active=0 valid=1
+  as-settings fg=0 mult=2 vfgQ=1 sr=1 srQ=2 srTarget=1 nr=0 layers=0 hudLock=0 adaptive=0 pacing=0 content=1 flow=1 excl=0 r0=0.000,0.000,0.000,0.000 exposure=0.250
+store entries=5
+old name=old 0
+  as-settings fg=7 mult=3 vfgQ=2 sr=1 srQ=6 srTarget=1 nr=0 layers=0 hudLock=0 adaptive=0 pacing=0 content=6 flow=1 excl=0 r0=0.000,0.000,0.000,0.000 exposure=0.250
+old name=old 1
+  as-settings fg=4 mult=2 vfgQ=2 sr=0 srQ=2 srTarget=1 nr=0 layers=0 hudLock=0 adaptive=0 pacing=0 content=5 flow=1 excl=1 r0=0.100,0.200,0.600,0.800 exposure=0.250
+old name=old 2
+  as-settings fg=2 mult=2 vfgQ=1 sr=1 srQ=5 srTarget=1 nr=0 layers=0 hudLock=0 adaptive=0 pacing=0 content=1 flow=1 excl=0 r0=0.000,0.000,0.000,0.000 exposure=0.250
+old name=old 3
+  as-settings fg=6 mult=2 vfgQ=1 sr=0 srQ=2 srTarget=1 nr=0 layers=0 hudLock=0 adaptive=0 pacing=0 content=6 flow=1 excl=0 r0=0.000,0.000,0.000,0.000 exposure=0.250
+old name=old 4
+  as-settings fg=0 mult=2 vfgQ=1 sr=1 srQ=2 srTarget=1 nr=0 layers=0 hudLock=0 adaptive=0 pacing=0 content=1 flow=1 excl=0 r0=0.000,0.000,0.000,0.000 exposure=0.250

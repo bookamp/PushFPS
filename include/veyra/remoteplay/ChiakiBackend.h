@@ -45,6 +45,10 @@ struct NativeSnapshot {
     bool startupRetryAllowed=false; // Only transient RP_IN_USE, never an auth rejection.
     int64_t serverTargetBitrate=-1; // Raw upstream field; diagnostic opt-in only.
     uint64_t qualityReports=0;
+    // The console says it shows something it does not stream (a film app, a protected screen): no
+    // picture comes until it says otherwise. Counted for the log.
+    bool displayBlocked=false;
+    uint64_t displayBlockedEvents=0;
 };
 BackendResult initializeChiaki();
 class ChiakiBackend {

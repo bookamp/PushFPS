@@ -91,12 +91,14 @@ jobs:
           PYEOF
               then
                 python3 -B scripts/i18n/extract.py > /dev/null
-                out=$(python3 -B scripts/i18n/extract.py --check)
-                echo "$out"
-                if echo "$out" | grep -qE "dropped=\[\] missing=\{('[^']+': 0(, )?)+\} placeholder problems=0"; then
+                out=""
+                if out=$(python3 -B scripts/i18n/extract.py --check 2>&1) && \
+                   echo "$out" | grep -qE "added=0 dropped=0 missing=\{('[^']+': 0(, )?)+\} placeholder problems=0"; then
+                  echo "$out"
                   git add i18n/catalog.json
                   git commit --no-edit -m "chore(sync): merge upstream DosukaSOL/PushFPS (${upstream_sha}) [skip ci]"
                 else
+                  echo "$out"
                   git merge --abort || true
                   printf -v body 'Automatic resolution of `i18n/catalog.json` during merge of `DosukaSOL/PushFPS@%s` left missing/invalid translations.\n\n`extract.py --check` output:\n```\n%s\n```\n\nRun: %s/actions/runs/%s\n' \
                     "$upstream_sha" \

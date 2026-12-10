@@ -8,6 +8,7 @@
 #include "veyra/ngx/AnrProvider.h"
 #include "veyra/gfx/AmfFrcBackend.h"
 #include "veyra/pushflow/PushFlowBackend.h"
+#include "veyra/pipeline/VfgAmdDmlBackend.h"
 
 namespace veyra::ui {
 
@@ -145,6 +146,15 @@ static QVariantMap scanEffectCapabilities() {
                                                   : QObject::tr("先在 设置 → 组件与许可 中安装 Apex 的 ANR"));
     add("dlss", H::Nvidia, exists(nr / "nvngx_dlssg.dll"), QObject::tr("需要 NVIDIA RTX 显卡"));
     add("vfg", H::Vfg, pipeline::VfgBackend::runtimeAvailable(nr.wstring()), QObject::tr("需要 NVIDIA RTX 30 / 40 / 50（30 系为实验兼容）"));
+    {
+        // PushFPS: the VFG performance edition (NVIDIA cards only here). perfAvailable = VFG itself can run and the
+        // build, the shaders, NVIDIA's VFG file and the ONNX Runtime PushFPS ships for PushFlow are all there.
+        auto cap = out.value("vfg").toMap();
+        const bool files = pipeline::VfgAmdDmlBackend::runtimeAvailable(nr.wstring()) || pipeline::VfgAmdDmlBackend::mediumRuntimeAvailable(nr.wstring());
+        cap["perfAvailable"] = cap.value("available").toBool() && gpu.vendor == 0x10DE && files;
+        cap["perfFiles"] = files;
+        out["vfg"] = cap;
+    }
     add("xess", H::CrossVendor, exists(data / "intel/experimental/libxess_fg.dll") && exists(data / "intel/experimental/libxell.dll"), QObject::tr("需要支持 DirectX 12 的硬件显卡"));
     add("fsr3", H::CrossVendor, fsrLoader && exists(fsr / "amd_fidelityfx_framegeneration_dx12.dll"), QObject::tr("需要支持 DirectX 12 的硬件显卡"));
     add("fsr4", H::Fsr4, fsrLoader && exists(fsr / "amd_fidelityfx_framegeneration_dx12.dll"), QObject::tr("需要 AMD RX 9000"));

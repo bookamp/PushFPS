@@ -1458,6 +1458,16 @@ VGroup {
                 onPicked: id => veyra.vfgQuality = Number(id)
             }
         }
+        // The VFG performance edition (4.8, PushVfgPerfRow.qml): off unless switched on.
+        PushVfgPerfRow {
+            name: "pushfps-vfg-perf"
+            visible: quick.fgPossible && !quick.proPage && veyra.fgBackendName === "vfg"
+        }
+        // Hitch fill (4.8, PushHitchFillRow.qml): off unless switched on.
+        PushHitchFillRow {
+            name: "pushfps-hitch-fill"
+            visible: quick.fgPossible && !quick.proPage && veyra.fgBackendName === "vfg"
+        }
         VRow {
             objectName: "pushfps-adaptive-row"
             visible: !quick.proPage   // Professional mode's own list has this switch
@@ -1935,6 +1945,24 @@ VGroup {
                 objectName: "pushfps-lowest-latency"
                 checked: quick.lowestLatency
                 onToggled: checked => quick.setLowestLatency(checked)
+            }
+        }
+        // The engine's latency profile (4.8, Veyra 2.2.5): how much room frame generation keeps for a game that
+        // drops a frame now and then. Balanced is what it is unless chosen.
+        VRow {
+            objectName: "pushfps-latency-profile-row"
+            label: qsTr("延迟与顺滑")
+            help: qsTr("游戏偶尔掉一帧时，补帧可以多留一点余量把那一下垫平，也可以不留余量、让延迟保持最低。「均衡」是默认；「最低延迟」余量最小；「最顺滑」余量最大，延迟也最高。")
+            readonly property int profile: Number(veyra.latencyProfile || 0)
+            hint: profile === 1 ? qsTr("最低延迟：游戏掉帧时那一下更容易看出来")
+                : profile === 2 ? qsTr("最顺滑：游戏掉帧时更平稳，延迟更高")
+                : qsTr("均衡：延迟和顺滑各让一步")
+            hintBelow: true
+            VSeg {
+                objectName: "pushfps-latency-profile"
+                options: [{ id: "1", label: qsTr("最低延迟") }, { id: "0", label: qsTr("均衡") }, { id: "2", label: qsTr("最顺滑") }]
+                current: String(Number(veyra.latencyProfile || 0))
+                onPicked: id => veyra.latencyProfile = Number(id)
             }
         }
         VRow {

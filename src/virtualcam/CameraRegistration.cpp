@@ -53,9 +53,12 @@ std::wstring registeredModule(bool x86,bool machine){
     value[std::size(value)-1]=0;return value;
 }
 bool registeredDeviceEntry(HKEY root,bool x86){
-    Key key;const auto path=std::wstring(classes)+category+VeyraCameraClsid;
-    if(RegOpenKeyExW(root,path.c_str(),0,KEY_QUERY_VALUE|(x86?KEY_WOW64_32KEY:KEY_WOW64_64KEY),&key.value)!=ERROR_SUCCESS)return false;
-    wchar_t clsid[std::size(VeyraCameraClsid)]{};DWORD bytes=sizeof(clsid);
+    Key key;
+    const auto path=std::wstring(classes)+category+VeyraCameraClsid;
+    const REGSAM view=x86?KEY_WOW64_32KEY:KEY_WOW64_64KEY;
+    if(RegOpenKeyExW(root,path.c_str(),0,KEY_QUERY_VALUE|view,&key.value)!=ERROR_SUCCESS)return false;
+    wchar_t clsid[std::size(VeyraCameraClsid)]{};
+    DWORD bytes=sizeof(clsid);
     return RegGetValueW(key.value,nullptr,L"CLSID",RRF_RT_REG_SZ,nullptr,clsid,&bytes)==ERROR_SUCCESS&&
         CompareStringOrdinal(clsid,-1,VeyraCameraClsid,-1,TRUE)==CSTR_EQUAL;
 }

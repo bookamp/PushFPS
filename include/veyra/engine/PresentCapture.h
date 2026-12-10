@@ -20,8 +20,12 @@ public:
         float ditherStep=0;              // graph output dither step (RgbToNv12 reserved.y)
         bool generated=false;
         // Upstream's fields stay directly after `generated`: its code fills a frame by position.
-        uint32_t nativeWidth=0,nativeHeight=0; // Source extent, independent of real-time internal resolution.
+        uint32_t preferredWidth=0,preferredHeight=0; // Canvas hint for the virtual camera.
         bool highQuality=false;
+        // Early-release advance (DisplayLockedPacing, 100 ns) between Present()
+        // and the frame's scheduled scanout/deadline. Consumers that stamp on a
+        // presentation grid add this offset so early flips do not distort cadence.
+        int64_t pacingOffset100ns=0;
         // PushFPS comparison clips: the raw console picture of a real frame (the graph's
         // untouched linear BT.709 copy of the input, float RGBA at the source size; COMMON on
         // entry, must be left in COMMON), null when not kept. rawSdrInHdr: an SDR source shown
@@ -42,13 +46,20 @@ public:
     // Whether the next frames should carry `raw` (the graph keeps it only when asked).
     virtual bool wantsRawFrames() const { return false; }
     virtual ~PresentCapture()=default;
+    // true: must present even on a static/paused frame (e.g. screenshot or
+    // VirtualCamera's first frame before width > 0).
     virtual bool needsFrame() const {return false;}
+    // true: records/timestamps at actual flip time, so VideoPresenter::prepareAhead()
+    // must not pre-record commands ahead of the flip.
+    virtual bool blocksPrepareAhead() const {return needsFrame();}
     // true: commands were recorded into `list`; submitted() or discarded() follows.
     virtual bool record(ID3D12GraphicsCommandList* list,const Frame& frame)=0;
     // The list was submitted; this fence point covers the recorded commands.
     virtual void submitted(ID3D12Fence* fence,uint64_t value)=0;
     // The list was not submitted (failed present); nothing will execute.
     virtual void discarded()=0;
+    // Timestamp of a successful Present call, or zero on failure.
+    virtual void presented(int64_t) {}
 };
 
 // The presenter has one capture; a recording and the instant replay buffer
@@ -57,6 +68,7 @@ class PresentCaptureFanout final : public PresentCapture {
 public:
     PresentCaptureFanout(PresentCapture& first,PresentCapture& second):first_(first),second_(second){}
     bool needsFrame()const override{return first_.needsFrame()||second_.needsFrame();}
+    bool blocksPrepareAhead()const override{return first_.blocksPrepareAhead()||second_.blocksPrepareAhead();}
     bool record(ID3D12GraphicsCommandList* list,const Frame& frame) override {
         const bool a=first_.record(list,frame);
         const bool b=second_.record(list,frame);
@@ -66,6 +78,7 @@ public:
     void submitted(ID3D12Fence* fence,uint64_t value) override {first_.submitted(fence,value);second_.submitted(fence,value);}
     void discarded() override {first_.discarded();second_.discarded();}
     bool wantsRawFrames() const override {return first_.wantsRawFrames()||second_.wantsRawFrames();}
+    void presented(int64_t timestamp) override {first_.presented(timestamp);second_.presented(timestamp);}
 private:
     PresentCapture& first_;
     PresentCapture& second_;

@@ -130,6 +130,8 @@ PushSection 1.0 PushSection.qml
 PushTour 1.0 PushTour.qml
 PushFlowMotionRow 1.0 PushFlowMotionRow.qml
 PushFlow2Row 1.0 PushFlow2Row.qml
+PushVfgPerfRow 1.0 PushVfgPerfRow.qml
+PushHitchFillRow 1.0 PushHitchFillRow.qml
 PushFrameInputDialog 1.0 PushFrameInputDialog.qml
 PushQualityTestDialog 1.0 PushQualityTestDialog.qml
 PushLatencyTestDialog 1.0 PushLatencyTestDialog.qml

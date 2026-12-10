@@ -78,7 +78,9 @@ bool QmlPlayerBridge::pushReadTextStart(const QString& languageTag, int region) 
     removeLeftFrames(folder);
     const QString path = QDir::fromNativeSeparators(
         QDir(folder).filePath(QStringLiteral("pushfps-read-frame-%1.png").arg(QDateTime::currentMSecsSinceEpoch())));
-    i.engine.saveFrame(wideOf(QDir::toNativeSeparators(path)));
+    // With an HDR output the frame is asked for as it is (JPEG XR), never tone-mapped first: ocr::hdrByte
+    // is the rule that keeps bright text readable, and it needs the values above white.
+    i.engine.saveFrame(wideOf(QDir::toNativeSeparators(path)), 0, veyra::sink::HdrScreenshotMode::HdrOnly);
     i.readFrame = path;
     i.readLanguage = languageTag;
     i.readRegion = std::clamp(region, 0, 3);

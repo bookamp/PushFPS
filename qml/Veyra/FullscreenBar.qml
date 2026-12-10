@@ -38,6 +38,7 @@ Window {
     // 24px above the screen edge.
     property bool cinema: false
     property real pillTop: 0
+    property real bottomClearance: 0
 
     transientParent: owner
     // Keep the native flags stable: toggling WindowDoesNotAcceptFocus while
@@ -76,7 +77,7 @@ Window {
         return s ? Math.max(s.virtualX, Math.min(cx, s.virtualX + s.width - width)) : cx
     }
     y: cinema ? owner.y + Math.round(pillTop) - menuRoom
-              : owner.y + owner.height - height - 24
+              : owner.y + owner.height - height - (24 + bottomClearance)
 
     // Hidden outright rather than transparent, so it composes nothing over the video
     // (the PresentMon comparison in the plan measures exactly this). The fade is

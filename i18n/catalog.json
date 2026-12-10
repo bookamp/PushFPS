@@ -19856,6 +19856,24 @@
    "ru": "Переключить Минимальный / Pro"
   },
   {
+   "zh": "切换栏位置",
+   "src": "qml/SettingsPage.qml",
+   "zh-TW": "切換欄位置",
+   "en": "Switcher position",
+   "ja": "切り替えバーの位置",
+   "ko": "전환기 위치",
+   "nl": "Positie van paginawisselaar",
+   "de": "Position des Seitenwechslers",
+   "es": "Posición del selector",
+   "fr": "Position du sélecteur",
+   "it": "Posizione del selettore",
+   "pt-BR": "Posição do seletor",
+   "tr": "Değiştirici konumu",
+   "ar": "موضع مبدّل الصفحات",
+   "pl": "Położenie przełącznika",
+   "ru": "Положение переключателя"
+  },
+  {
    "zh": "列出离散帧率及驱动范围内的候选；设备帧率填 0 时沿用此选择，连接时验证实际值",
    "src": "qml/CaptureSourceDialog.qml",
    "zh-TW": "列出離散影格率及驅動範圍內的候選；裝置影格率填 0 時沿用此選擇，連線時驗證實際值",
@@ -35390,6 +35408,24 @@
    "ru": "Среднее "
   },
   {
+   "zh": "平时隐藏；鼠标碰到窗口底部时弹出来",
+   "src": "qml/SettingsPage.qml",
+   "zh-TW": "平時隱藏；滑鼠碰到視窗底部時彈出來",
+   "en": "Hidden normally; slides up when the pointer touches the bottom of the window",
+   "ja": "通常は非表示。マウスがウィンドウ下端に触れると表示",
+   "ko": "평소에는 숨겨져 있으며 포인터를 창 아래쪽으로 가져가면 나타납니다.",
+   "nl": "Normaal verborgen; schuift omhoog wanneer de aanwijzer de onderkant van het venster raakt",
+   "de": "Normal versteckt; fährt nach oben, wenn der Zeiger den unteren Rand des Fensters berührt",
+   "es": "Oculto normalmente; sube cuando el puntero toca la parte inferior de la ventana",
+   "fr": "Caché normalement ; remonte lorsque le pointeur touche le bas de la fenêtre",
+   "it": "Nascosto normalmente; sale quando il puntatore tocca la parte inferiore della finestra",
+   "pt-BR": "Oculto normalmente; sobe quando o ponteiro toca na parte inferior da janela",
+   "tr": "Normalde gizli; imleç pencerenin altına dokunduğunda yukarı çıkar",
+   "ar": "يختبئ عادةً، ويظهر عندما يلمس المؤشر أسفل النافذة",
+   "pl": "Normalnie ukryty; wysuwa się, gdy wskaźnik dotyka dolnej krawędzi okna",
+   "ru": "Скрыт обычно; выезжает вверх, когда указатель касается нижней части окна"
+  },
+  {
    "zh": "平时隐藏；鼠标碰到窗口顶部时弹下来",
    "src": "qml/SettingsPage.qml",
    "zh-TW": "平時隱藏；滑鼠碰到視窗頂部時彈下來",
@@ -35640,6 +35676,24 @@
    "ar": "تطبيق إعداد مسبق…",
    "pl": "Zastosuj preset…",
    "ru": "Применить пресет…"
+  },
+  {
+   "zh": "底部",
+   "src": "qml/SettingsPage.qml",
+   "zh-TW": "底部",
+   "en": "Bottom",
+   "ja": "下部",
+   "ko": "아래쪽",
+   "nl": "Onder",
+   "de": "Unten",
+   "es": "Abajo",
+   "fr": "Bas",
+   "it": "In basso",
+   "pt-BR": "Embaixo",
+   "tr": "Alt",
+   "ar": "أسفل",
+   "pl": "Dół",
+   "ru": "Снизу"
   },
   {
    "zh": "底部距离",
@@ -43634,6 +43688,24 @@
    "ar": "شريط التشغيل ظاهر",
    "pl": "Pasek odtwarzania widoczny",
    "ru": "Панель воспроизведения видна"
+  },
+  {
+   "zh": "播放条已隐藏 · 鼠标移到底部，点胶囊里的眼睛可重新打开",
+   "src": "qml/Main.qml",
+   "zh-TW": "播放條已隱藏 · 滑鼠移到底部，點膠囊裡的眼睛可重新開啟",
+   "en": "Playback bar hidden · move the pointer to the bottom and click the eye in the dock to bring it back",
+   "ja": "再生バーを非表示にしました · マウスを下端に移動し、ドックの目のアイコンで再表示できます",
+   "ko": "재생 막대 숨김 · 포인터를 아래로 옮긴 뒤 도구 막대의 눈 아이콘으로 다시 표시할 수 있습니다.",
+   "nl": "Afspeelbalk verborgen · beweeg de aanwijzer naar beneden en klik op het oog in het dock om hem terug te halen",
+   "de": "Wiedergabeleiste ausgeblendet · Zeiger nach unten bewegen und auf das Auge im Dock klicken, um sie zurückzuholen",
+   "es": "Barra de reproducción oculta · mueve el puntero abajo y haz clic en el ojo del dock para recuperarla",
+   "fr": "Barre de lecture masquée · placez le pointeur en bas et cliquez sur l'œil du dock pour la faire revenir",
+   "it": "Barra di riproduzione nascosta · porta il puntatore in basso e fai clic sull'occhio nel dock per riaverla",
+   "pt-BR": "Barra de reprodução oculta · leve o ponteiro para baixo e clique no olho do dock para trazê-la de volta",
+   "tr": "Oynatma çubuğu gizli · geri getirmek için imleci aşağı götürün ve dock'taki göze tıklayın",
+   "ar": "شريط التشغيل مخفي · حرّك المؤشر إلى الأسفل وانقر على العين في الشريط لإعادته",
+   "pl": "Pasek odtwarzania ukryty · przesuń wskaźnik na dół i kliknij oko w doku, aby go przywrócić",
+   "ru": "Панель воспроизведения скрыта · наведите указатель вниз и нажмите на глаз в доке, чтобы вернуть её"
   },
   {
    "zh": "播放条已隐藏 · 鼠标移到顶部，点胶囊里的眼睛可重新打开",
@@ -76885,6 +76957,24 @@
    "ru": "Выбрать папку записей"
   },
   {
+   "zh": "选择悬停弹出时停靠在窗口顶部还是底部",
+   "src": "qml/SettingsPage.qml",
+   "zh-TW": "選擇懸停彈出時停靠在視窗頂部還是底部",
+   "en": "Choose whether the dock slides in from the top or bottom edge of the window",
+   "ja": "ウィンドウの上端または下端のどちらに配置するかを選択します",
+   "ko": "창 위쪽 또는 아래쪽 중 전환기가 나타날 위치를 선택합니다",
+   "nl": "Kies of de wisselaar aan de boven- of onderkant van het venster verschijnt",
+   "de": "Wählen Sie, ob der Wechsler am oberen oder unteren Fensterrand erscheint",
+   "es": "Elige si el selector aparece en la parte superior o inferior de la ventana",
+   "fr": "Choisissez si le sélecteur apparaît en haut ou en bas de la fenêtre",
+   "it": "Scegli se il selettore appare in alto o in basso nella finestra",
+   "pt-BR": "Escolha se o seletor aparece no topo ou na parte inferior da janela",
+   "tr": "Değiştiricinin pencerenin üstünde mi yoksa altında mı görüneceğini seçin",
+   "ar": "اختر ما إذا كان الشريط يظهر أعلى النافذة أو أسفلها",
+   "pl": "Wybierz, czy przełącznik ma pojawiać się u góry czy u dołu okna",
+   "ru": "Выберите, будет ли переключатель появляться сверху или снизу окна"
+  },
+  {
    "zh": "选择截图目录",
    "src": "src/ui/bridge/Preferences.cpp",
    "zh-TW": "選擇截圖目錄",
@@ -80645,6 +80735,24 @@
    "ar": "مبدّل الصفحات",
    "pl": "Przełącznik stron",
    "ru": "Переключатель страниц"
+  },
+  {
+   "zh": "顶部",
+   "src": "qml/SettingsPage.qml",
+   "zh-TW": "頂部",
+   "en": "Top",
+   "ja": "上部",
+   "ko": "위쪽",
+   "nl": "Boven",
+   "de": "Oben",
+   "es": "Arriba",
+   "fr": "Haut",
+   "it": "In alto",
+   "pt-BR": "Topo",
+   "tr": "Üst",
+   "ar": "أعلى",
+   "pl": "Góra",
+   "ru": "Сверху"
   },
   {
    "zh": "顺时针旋转 90°（已旋转 %1°）",

@@ -340,7 +340,9 @@ Window {
         // Each page is shown while current or while sinking out; the sinking one
         // takes no input (.page.leave { pointer-events: none }).
         HomePage {
-            id: homePage; pageId: "home"; home: pages; topInset: !Theme.modern && dock.pinned && !homePage.sunset ? 40 : 0
+            id: homePage; pageId: "home"; home: pages
+            topInset: !Theme.modern && dock.pinned && !dock.bottomEdge && !homePage.sunset ? 40 : 0
+            bottomInset: !Theme.modern && dock.pinned && dock.bottomEdge ? 54 : 0
             onRequestPage: p => root.goPage(p); onRequestOnboarding: root.startTour("home")
             // PushFPS redesign: the new home page has the picture in its middle.
             onVideoViewportChanged: if (root.page === "home" && !root.fullscreen) videoHost.syncRect()
@@ -577,6 +579,7 @@ Window {
         // The node page is the professional mode's node view.
         currentPage: root.page === "node" ? "pro" : root.page
         maximized: root.maximized || root.fullscreen
+        bottomEdge: root.test.dockBottom === true || veyra.preferences.dockPosition === "bottom"
         pinned: root.test.dockPinned === true || veyra.preferences.dockPinned === true
         locked: root.fullLocked
         forcedTip: root.test.tip !== undefined ? root.test.tip : ""
@@ -813,8 +816,10 @@ Window {
             // place). Its own 12px hot zone sits under the native picture, where
             // hover is not always delivered, so the window-wide handler helps it.
             if (root.fullscreen && !root.fullLocked) {
-                if (p.y <= 14) dock.open()
-                else if (p.y > 90 && dock.opened && !dock.pinned) dock.opened = false
+                const onEdge = dock.bottomEdge ? p.y >= root.height - 14 : p.y <= 14
+                const away = dock.bottomEdge ? p.y < root.height - 90 : p.y > 90
+                if (onEdge) dock.open()
+                else if (away && dock.opened && !dock.pinned) dock.opened = false
             }
         }
     }
@@ -1043,7 +1048,8 @@ Window {
         // Windowed cinema: the pill straddles the picture edge (D1). It hides under
         // an open dialog, which lives in the main window below it.
         cinema: root.cinema && !root.fullscreen
-        pillTop: (root.maximized ? root.height : root.pictureHeight) - 46
+        bottomClearance: dock.visible && dock.bottomEdge && dock.opened ? 40 : 0
+        pillTop: ((root.maximized ? root.height : root.pictureHeight) - 46) - (dock.visible && dock.bottomEdge && dock.opened ? 56 : 0)
         shown: !root.onboardingActive && veyra.hasSource && !screenCrop.editing && !root.pillHidden && !veyra.gameInputActive
                && !(veyra.pushKbm && veyra.pushKbm.captured === true) && (root.fullscreen ? root.fullControls && !root.fullLocked
                                                    : root.cinema && root.shownPage === "min"
@@ -1063,7 +1069,9 @@ Window {
     readonly property bool pillHidden: veyra.preferences.cinePillHidden === true
     function setPillHidden(hidden) {
         veyra.setPreference("cinePillHidden", hidden)
-        toast.show(hidden ? qsTr("播放条已隐藏 · 鼠标移到顶部，点胶囊里的眼睛可重新打开") : qsTr("播放条已显示"), false)
+        toast.show(hidden ? (dock.bottomEdge ? qsTr("播放条已隐藏 · 鼠标移到底部，点胶囊里的眼睛可重新打开")
+                                             : qsTr("播放条已隐藏 · 鼠标移到顶部，点胶囊里的眼睛可重新打开"))
+                          : qsTr("播放条已显示"), false)
     }
     // PushFPS keyboard toggles (4.5.3). Kept here, so a test of the page can call them too.
     function keyToggleLatency() {
@@ -1213,7 +1221,7 @@ Window {
         id: updateBanner
         z: 35
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 16
+        anchors.bottomMargin: dock.visible && dock.bottomEdge && dock.opened ? 64 : 16
         anchors.horizontalCenter: parent.horizontalCenter
         width: Math.min(500, root.width - 32)
         installable: veyra.updates.canInstall

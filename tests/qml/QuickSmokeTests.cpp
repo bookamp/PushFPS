@@ -64,7 +64,13 @@ QtObject {
         property string installState: "idle"
         property real installProgress: 0
         property int extrasAsked: 0
+        property string latestVersion: ""
+        property bool canInstall: false
+        property bool checking: false
         function installExtras() { extrasAsked++ }
+        function check(manual) {}
+        function installUpdate() {}
+        function openRelease() {}
     }
     property QtObject liveTranslation: QtObject {
         property bool supported: true
@@ -588,6 +594,72 @@ QtObject {
     function openXboxDialog() {}
     function resumeLastSource() {}
     function showPlaylist() {}
+)qml"
+    R"qml(    // TopDock and SettingsPage (tst_dock_position.qml).
+    property bool exportRunning: false
+    property bool reducedMotion: false
+    property int uiScaleActive: 0
+    property string defaultPage: "home"
+    property bool deinterlaceAvailable: true
+    property int hdrOutputMode: 0
+    property string hdrTuningPreset: "standard"
+    property bool hdrCurve: false
+    property int hdrCurveStrength: 100
+    property int hdrDisplayPeakNits: 0
+    property var hdrDisplayInfo: ({valid: false, peakNits: 1000, fullFrameNits: 400, minNits: 0.05})
+    property var hdrCurveParams: ({shadowLiftEv100: 0, shadowRangeNits: 10, midGrayNits: 203, highlightStartNits: 0, rollOffPercent: 100, peakCapNits: 0})
+    property bool hdrMetadataEnabled: false
+    property var hdrMetadataParams: ({masteringPeakNits: 0, maxCllNits: 0, maxFallNits: 0})
+    property var shortcuts: ({})
+    property string screenshotDirectory: ""
+    property string recordingDirectory: ""
+    property int recordingBitrateMbps: 0
+    property int recordingFpsLimit: 0
+    property bool recordingHevc: false
+    property bool recordingMicrophoneTrack: false
+    property bool virtualCameraEnabled: false
+    property int virtualCameraFps: 0
+    property var virtualCameraState: ({active: false, systemInstalled: false, systemOutdated: false, installing: false})
+    property int audioOffsetMs: 0
+    property string audioOutputStatus: ""
+    property string gpuPriorityStatus: ""
+    property bool enhancementPrewarmAvailable: false
+    property string gpuMonitorName: ""
+    property var gpuMonitorChoices: [{id: "", label: "自动"}]
+    property string computeGpuHint: ""
+    property bool softwareUiActive: true
+    property bool obsGameCaptureActive: false
+    property bool overlayCompatActive: false
+    property var ps5: ({available: false, host: "", quality: 0, codec: 0, bitrate: 0})
+    property string remotePlayState: ""
+    property var componentList: []
+    property string upstreamVersion: "2.2.0"
+    property string logFile: ""
+    property string dataDirectory: ""
+    function applyHdrTuningPreset(id) { hdrTuningPreset = id }
+    function setHdrCurveParameter(key, value) {}
+    function setHdrMetadataParameter(key, value) {}
+    function openScreenshotDirectory() {}
+    function chooseScreenshotDirectory() {}
+    function chooseRecordingDirectory() {}
+    function installVirtualCamera() {}
+    function uninstallVirtualCamera() {}
+    function setVirtualCameraEnabled(on) { virtualCameraEnabled = on }
+    function openAudioDialog() {}
+    function presentationOverlayRunning() { return false }
+    function ps5Load() {}
+    function ps5Set(key, value) {}
+    function clearShortcut(id) {}
+    function setShortcut(id, seq) { return true }
+    function resetShortcuts() {}
+    function refreshComponentList() {}
+    function openLicense() {}
+    function openSourcePage() {}
+    function openFeedbackPage() {}
+    function copyDiagnostics() {}
+    function diagnosticsReport() { return "" }
+    function openDataFolder() {}
+    function restartApplication() {}
 })qml", QUrl());
         auto* model = snapshot.create(engine->rootContext());
         if (!model) qFatal("Cannot create explicit component snapshot: %s", qPrintable(snapshot.errorString()));
@@ -608,6 +680,10 @@ QtObject {
             QStringLiteral("qml/Veyra/ExportPage.qml"))), "VeyraTest", 1, 0, "ExportPage");
         qmlRegisterType(QUrl::fromLocalFile(QDir(QCoreApplication::applicationDirPath()).filePath(
             QStringLiteral("qml/Veyra/NvidiaLowLatencyEditor.qml"))), "VeyraTest", 1, 0, "NvidiaLowLatencyEditor");
+        qmlRegisterType(QUrl::fromLocalFile(QDir(QCoreApplication::applicationDirPath()).filePath(
+            QStringLiteral("qml/Veyra/TopDock.qml"))), "VeyraTest", 1, 0, "TopDock");
+        qmlRegisterType(QUrl::fromLocalFile(QDir(QCoreApplication::applicationDirPath()).filePath(
+            QStringLiteral("qml/Veyra/SettingsPage.qml"))), "VeyraTest", 1, 0, "SettingsPage");
     }
 };
 

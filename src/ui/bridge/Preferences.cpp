@@ -599,6 +599,10 @@ bool QmlPlayerBridge::setPreference(const QString& key, const QVariant& value) {
         stored = v;
     } else if (key == QLatin1String("rememberPosition") || key == QLatin1String("dockPinned")) {
         stored = value.toBool();
+    } else if (key == QLatin1String("dockPosition")) {
+        const QString v = value.toString();
+        if (v != QLatin1String("top") && v != QLatin1String("bottom")) return false;
+        stored = v;
     } else if (key == QLatin1String("language")) {
         const QString v = value.toString();
         static const QStringList languages{"auto", "zh-CN", "zh-TW", "en", "ja", "ko",

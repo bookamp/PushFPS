@@ -135,6 +135,7 @@ VPage {
     property bool introHold: false
     // Space kept free under a pinned dock (Main.qml), so it never covers the logo.
     property real topInset: 0
+    property real bottomInset: 0
     readonly property Item wordmarkItem: root.sunset ? sunsetLogo : null
     // 设置 → 外观 → 日落之城 (pushSunset, unset = on): the logo filled with a neon sunset city.
     readonly property bool sunset: veyra.preferences.pushSunset !== false
@@ -147,7 +148,7 @@ VPage {
         id: content
         visible: !root.threePane
         anchors.fill: parent
-        anchors.bottomMargin: 44
+        anchors.bottomMargin: 44 + root.bottomInset
         readonly property real columnWidthMax: 600
         readonly property real columnWidth: Math.min(columnWidthMax, width - 48)
         contentWidth: width
@@ -978,7 +979,7 @@ VPage {
         visible: !Theme.modern
         x: 14
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 8
+        anchors.bottomMargin: 8 + root.bottomInset
         width: 32; height: 32
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
@@ -1008,7 +1009,7 @@ VPage {
         visible: !root.threePane   // the three panes have it at the foot of the sources
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 18
+        anchors.bottomMargin: 18 + root.bottomInset
         text: qsTr("免费开源 · 基于 Veyra 构建")
         color: Theme.t3
         font.family: Theme.fontUi

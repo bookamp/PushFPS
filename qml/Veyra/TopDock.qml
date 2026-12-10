@@ -14,6 +14,7 @@ import QtQuick.Layouts
 Item {
     id: dockRoot
     z: 40
+    property bool bottomEdge: false
     anchors.top: parent ? parent.top : undefined
     width: parent ? parent.width : 0
     height: 12 + 46 + 20
@@ -70,6 +71,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         anchors.topMargin: 5
+        anchors.bottomMargin: 5
         width: dockRoot.opened ? 18 : (handleHover.hovered ? 64 : 52)
         height: 4
         radius: 4
@@ -110,6 +112,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         anchors.topMargin: dockRoot.opened ? 8 : -56
+        anchors.bottomMargin: dockRoot.opened ? 8 : -56
         implicitWidth: content.implicitWidth + 20
         height: 44
         radius: height / 2
@@ -121,6 +124,9 @@ Item {
         property real coverRadius: height / 2
         // .dock { transform: translate(-50%,-120%); transition: transform .55s spring }
         Behavior on anchors.topMargin {
+            NumberAnimation { duration: Theme.d(550); easing.bezierCurve: Theme.spring }
+        }
+        Behavior on anchors.bottomMargin {
             NumberAnimation { duration: Theme.d(550); easing.bezierCurve: Theme.spring }
         }
 
@@ -220,7 +226,7 @@ Item {
                                 objectName: "videoCover"
                                 property real coverRadius: 7
                                 x: (btn.width - width) / 2
-                                y: 38
+                                y: dockRoot.bottomEdge ? -(height + 8) : 38
                                 width: tipText.implicitWidth + 16 + 2
                                 height: tipText.implicitHeight + 8 + 2
                                 radius: 7
@@ -230,7 +236,7 @@ Item {
                                 opacity: on ? 1 : 0
                                 visible: opacity > 0
                                 scale: on ? 1 : 0.85
-                                transformOrigin: Item.Top
+                                transformOrigin: dockRoot.bottomEdge ? Item.Bottom : Item.Top
                                 Behavior on opacity { NumberAnimation { duration: Theme.d(150) } }
                                 Behavior on scale { NumberAnimation { duration: Theme.d(300); easing.bezierCurve: Theme.spring } }
                                 Text {
@@ -279,7 +285,7 @@ Item {
                     property real coverRadius: 7
                     readonly property bool on: pillHover.hovered
                     x: (parent.width - width) / 2
-                    y: 38
+                    y: dockRoot.bottomEdge ? -(height + 8) : 38
                     width: pillTipText.implicitWidth + 18
                     height: pillTipText.implicitHeight + 10
                     radius: 7
@@ -288,6 +294,7 @@ Item {
                     border.color: Theme.stroke2
                     opacity: on ? 1 : 0
                     visible: opacity > 0
+                    transformOrigin: dockRoot.bottomEdge ? Item.Bottom : Item.Top
                     Behavior on opacity { NumberAnimation { duration: Theme.d(150) } }
                     Text {
                         id: pillTipText
@@ -346,7 +353,7 @@ Item {
                         property real coverRadius: 7
                         readonly property bool on: whover.hovered
                         x: (wbtn.width - width) / 2
-                        y: 38
+                        y: dockRoot.bottomEdge ? -(height + 8) : 38
                         width: wtipText.implicitWidth + 18
                         height: wtipText.implicitHeight + 10
                         radius: 7
@@ -356,7 +363,7 @@ Item {
                         opacity: on ? 1 : 0
                         visible: opacity > 0
                         scale: on ? 1 : 0.85
-                        transformOrigin: Item.Top
+                        transformOrigin: dockRoot.bottomEdge ? Item.Bottom : Item.Top
                         Behavior on opacity { NumberAnimation { duration: Theme.d(150) } }
                         Behavior on scale { NumberAnimation { duration: Theme.d(300); easing.bezierCurve: Theme.spring } }
                         Text {
@@ -379,6 +386,32 @@ Item {
                     }
                 }
             }
+        }
+    }
+
+    // Atomic anchor flip avoids setting top and bottom simultaneously and stretching item heights.
+    states: State {
+        name: "bottom"
+        when: dockRoot.bottomEdge
+        AnchorChanges {
+            target: dockRoot
+            anchors.top: undefined
+            anchors.bottom: dockRoot.parent ? dockRoot.parent.bottom : undefined
+        }
+        AnchorChanges {
+            target: zone
+            anchors.top: undefined
+            anchors.bottom: dockRoot.bottom
+        }
+        AnchorChanges {
+            target: handle
+            anchors.top: undefined
+            anchors.bottom: dockRoot.bottom
+        }
+        AnchorChanges {
+            target: bar
+            anchors.top: undefined
+            anchors.bottom: dockRoot.bottom
         }
     }
 }

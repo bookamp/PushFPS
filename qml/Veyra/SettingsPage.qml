@@ -400,13 +400,27 @@ VPage {
                     VH3 { text: qsTr("窗口与操作"); Layout.topMargin: 6 }
                     VGroup {
                         VRow {
+                            objectName: "set-dock-row"
                             label: qsTr("页面切换栏")
-                            hint: qsTr("平时隐藏；鼠标碰到窗口顶部时弹下来")
+                            hint: veyra.preferences.dockPosition === "bottom"
+                                  ? qsTr("平时隐藏；鼠标碰到窗口底部时弹出来")
+                                  : qsTr("平时隐藏；鼠标碰到窗口顶部时弹下来")
                             VSeg {
                                 objectName: "set-dock"
                                 options: [{ id: "auto", label: qsTr("自动隐藏") }, { id: "always", label: qsTr("始终显示") }]
                                 current: veyra.preferences.dockPinned === true ? "always" : "auto"
                                 onPicked: id => veyra.setPreference("dockPinned", id === "always")
+                            }
+                        }
+                        VRow {
+                            objectName: "set-dock-edge-row"
+                            label: qsTr("切换栏位置")
+                            hint: qsTr("选择悬停弹出时停靠在窗口顶部还是底部")
+                            VSeg {
+                                objectName: "set-dock-edge"
+                                options: [{ id: "top", label: qsTr("顶部") }, { id: "bottom", label: qsTr("底部") }]
+                                current: veyra.preferences.dockPosition === "bottom" ? "bottom" : "top"
+                                onPicked: id => veyra.setPreference("dockPosition", id)
                             }
                         }
                         VRow {

@@ -65,6 +65,9 @@ struct Played {
     double networkMs = 0;   // the engine's own figure for one run of the network (95th percentile), the largest seen
     std::string predict, dual;
     uint64_t dualReal = 0, dualBetween = 0;
+    // The engine copies the Dual counts into its snapshot only with PushFlow's summary, every 32nd frame, while the
+    // frames shown are counted live: this is the count of generated frames shown when the Dual counts last changed.
+    uint64_t generatedAtDual = 0;
     std::wstring status;
 };
 
@@ -112,6 +115,7 @@ Played play(bool predict, bool dual, const std::filesystem::path& out, int secon
             if (r.real != lastReal) { lastReal = r.real; if (flow.softwareLatencyMs && r.real > 6) latencies.push_back(*flow.softwareLatencyMs); }
             r.predict = s.pushFlowPredict; r.forecasts = s.pushFlowPredictFrames; r.superseded = s.pushFlowPredictSuperseded;
             r.networkMs = std::max(r.networkMs, s.pushFlowP95Ms);
+            if (s.pushFlowDualReal != r.dualReal || s.pushFlowDualBetween != r.dualBetween) r.generatedAtDual = flow.counters.generatedPresented;
             r.dual = s.pushFlowDual; r.dualReal = s.pushFlowDualReal; r.dualBetween = s.pushFlowDualBetween;
             if (s.failed) break;
             if (r.real >= 34 && r.generated >= 6 && latencies.size() >= 6) break;
@@ -223,9 +227,13 @@ int wmain(int argc, wchar_t** argv) {
                                                                                        "), a real frame " + std::to_string(both.latencyMs) + " ms after it arrives");
     // An in-between frame goes to recordings with each forecast shown; the first pair of a run has no frame before
     // it, so one or two fewer is right. (The bound was a plain "6 or more" until 4.4.5's release build showed exactly
-    // 6 forecasts on a slow machine and handed 5: the engine was right and the test was not.)
-    check(both.dualReal >= 20 && (bothTooSlow || both.dualBetween + 2 >= both.generated) && both.dualBetween <= both.generated + 2,
-          "recordings are handed the real frame before each real frame shown and an in-between frame for each forecast shown (" + std::to_string(both.dualReal) + ", " + std::to_string(both.dualBetween) + ")");
+    // 6 forecasts on a slow machine and handed 5: the engine was right and the test was not.) The Dual counts are
+    // compared with the forecasts shown when they were last copied into the snapshot, not with the live count: until
+    // 4.9.0's release build the live count was used, and that build showed 23 forecasts against 20 in-between frames
+    // copied up to 32 frames earlier (and 28 real frames handed against 34 shown): the engine was right again.
+    check(both.dualReal >= 20 && (bothTooSlow || both.dualBetween + 2 >= both.generatedAtDual) && both.dualBetween <= both.generatedAtDual + 2,
+          "recordings are handed the real frame before each real frame shown and an in-between frame for each forecast shown (" + std::to_string(both.dualReal) + ", " + std::to_string(both.dualBetween) +
+          " for " + std::to_string(both.generatedAtDual) + " forecasts shown when they were counted, " + std::to_string(both.generated) + " by the end)");
     std::cout << "PREDICT_ENGINE " << failures << " failure(s)" << std::endl;
     Logger::instance().closeFile();
     {

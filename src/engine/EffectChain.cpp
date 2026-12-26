@@ -19,7 +19,10 @@ constexpr std::array<EffectInfo, effectTypeCount> kCatalog{{
     {EffectType::AntiAliasing, effectTypeName(EffectType::AntiAliasing), "抗锯齿", kMaxAntiAliasInstances, true, false, false, false, false, false},
     {EffectType::Beauty, effectTypeName(EffectType::Beauty), "美颜", kMaxBeautyInstances, true, false, false, false, false, false},
     {EffectType::NrStabilizer, effectTypeName(EffectType::NrStabilizer), "NR 输出稳定器", 1, false, false, false, false, false},
-    {EffectType::Exclusion, effectTypeName(EffectType::Exclusion), "全效果剔除", 1, false, false, true, false, false, true},
+    // PushFPS: offered as in 4.7.1. Its HUD protection (PushHudDialog.qml, game presets, Professional mode's node) adds
+    // this node through addEffect("exclusion"); the engine release hides it because its own interface keeps the
+    // boxes on the frame generation node, which PushFPS's interface does not (issue 54: "Unknown effect: exclusion").
+    {EffectType::Exclusion, effectTypeName(EffectType::Exclusion), "全效果剔除", 1, false, false, true, false, false, false},
     {EffectType::VideoDenoise, effectTypeName(EffectType::VideoDenoise), "视频降噪"},
 }};
 } // namespace

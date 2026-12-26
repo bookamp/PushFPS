@@ -2689,11 +2689,15 @@
   },
   {
    "id": "F104",
-   "what": "A window Windows refuses to capture on the engine's thread is tried once more on a single-threaded apartment",
+   "what": "A window Windows refuses to capture on the engine's thread is tried once more on a single-threaded apartment (4.9: the engine's thread is asked first again, as before 4.8, so a capture item is never made on an apartment that is gone)",
    "guards": [
     {
      "file": "src/source/ScreenCaptureSource.cpp",
-     "contains": "createCaptureItemOnSta(window,monitor,agileItem,createHr);"
+     "contains": "HRESULT createHr=createCaptureItem(window,monitor,p.item);"
+    },
+    {
+     "file": "src/source/ScreenCaptureSource.cpp",
+     "contains": "createHr=createCaptureItemOnSta(window,monitor,p.item);"
     }
    ],
    "needs_hardware": "Windows with a window whose capture item is refused on a multithreaded apartment"
@@ -2832,6 +2836,125 @@
     }
    ],
    "needs_hardware": "an NVIDIA RTX card and a 30 FPS console game through a capture card at 60 -> 30 with VFG at 2X"
+  },
+  {
+   "id": "F109",
+   "what": "HUD protection's \"exclude all effects\" can be added again (4.9; issue 54: 4.8 hid it, so a saved HUD box said \"Unknown effect: exclusion\")",
+   "guards": [
+    {
+     "file": "src/engine/EffectChain.cpp",
+     "contains": "{EffectType::Exclusion, effectTypeName(EffectType::Exclusion), \"全效果剔除\", 1, false, false, true, false, false, false},"
+    }
+   ],
+   "needs_hardware": "none: the effect list"
+  },
+  {
+   "id": "F110",
+   "what": "Microphone noise suppression (4.9): RNNoise, off unless chosen, first in the microphone chain, 20 ms of delay, the same answer whatever the packets' sizes, off gives the microphone back untouched",
+   "guards": [
+    {
+     "file": "tests/unit/PushNoiseSuppressTests.cpp",
+     "ci": "veyra_push_noise_suppress_tests",
+     "contains": "off: the microphone is untouched"
+    },
+    {
+     "file": "tests/unit/PushNoiseSuppressTests.cpp",
+     "ci": "veyra_push_noise_suppress_tests",
+     "contains": "the same answer whatever the packets' sizes"
+    },
+    {
+     "file": "tests/unit/PushNoiseSuppressTests.cpp",
+     "ci": "veyra_push_noise_suppress_tests",
+     "contains": "a voice comes through far above what is left of the noise"
+    },
+    {
+     "file": "tests/unit/PushAudioMixTests.cpp",
+     "ci": "veyra_push_audio_mix_tests",
+     "contains": "switched off, the chain gives the microphone back as it was"
+    },
+    {
+     "file": "tests/qml/quick/tst_push_studio.qml",
+     "contains": "function test_microphone_noise_suppression_is_chosen_and_switched_off()"
+    },
+    {
+     "file": "third_party/rnnoise/PUSHFPS_ORIGIN.md",
+     "contains": "BSD-3-Clause"
+    }
+   ],
+   "needs_hardware": "a microphone in a noisy room"
+  },
+  {
+   "id": "F111",
+   "what": "Colour vision assist (4.9): off unless chosen, only the picture shown (never recordings, streams or the virtual camera), greys untouched, the shader the same as the header's reference",
+   "guards": [
+    {
+     "file": "tests/unit/PushColourVisionTests.cpp",
+     "ci": "veyra_push_colour_vision_tests",
+     "contains": "greys are untouched"
+    },
+    {
+     "file": "tests/unit/PushColourVisionTests.cpp",
+     "ci": "veyra_push_colour_vision_tests",
+     "contains": "off unless chosen"
+    },
+    {
+     "file": "tests/integration/PushGpuTests.cpp",
+     "ci": "veyra_push_gpu_tests",
+     "contains": ": without its bits the colour is exactly what went in"
+    },
+    {
+     "file": "src/engine/VideoPresenter.cpp",
+     "contains": "&&!colourAssist&&"
+    }
+   ],
+   "needs_hardware": "a screen, and someone with a colour vision deficiency to judge it"
+  },
+  {
+   "id": "F112",
+   "what": "Band smoothing (4.9): off unless chosen, only the picture shown, edges and pixels next to them untouched, the exact copy path kept while off",
+   "guards": [
+    {
+     "file": "tests/integration/PushGpuTests.cpp",
+     "ci": "veyra_push_gpu_tests",
+     "contains": ": without its bits every pixel is exactly what went in"
+    },
+    {
+     "file": "tests/integration/PushGpuTests.cpp",
+     "ci": "veyra_push_gpu_tests",
+     "contains": ": the hard edge and the pixels beside it are untouched"
+    },
+    {
+     "file": "src/engine/VideoPresenter.cpp",
+     "contains": "&&debandChoice==0&&"
+    },
+    {
+     "file": "shaders/PresentBlit.hlsl",
+     "contains": "if(!(flags&256))color.rgb=PushDeband(sourceTex,linearClamp,uv,size,color.rgb,flags,input.pos.xy);"
+    }
+   ],
+   "needs_hardware": "a capture card on MJPEG, PS5 Remote Play or Xbox streaming, and a dark or foggy scene"
+  },
+  {
+   "id": "F113",
+   "what": "A capture card's sound starts on its first stereo pin unless more channels are chosen (4.9; issue 53: 4.8 took the widest pin, and a GC573's 8-channel pin lost the centre channel, the voices)",
+   "guards": [
+    {
+     "file": "src/source/CaptureCardSource.cpp",
+     "contains": "audioPinFor(p.builder.Get(),audioFilter.Get(),audioPin,selection.audioChannels>0)"
+    }
+   ],
+   "needs_hardware": "an AVerMedia GC573, or another card with more than one sound pin"
+  },
+  {
+   "id": "F114",
+   "what": "The OBS source gives game capture's 10-bit surfaces as HDR10 (4.9, plugin 1.3.0; issue 52: an HDR picture looked washed out)",
+   "guards": [
+    {
+     "file": "obs-plugin/src/pushfps-obs.c",
+     "contains": "obs_data_set_string(s, \"rgb10a2_space\", \"2100pq\");"
+    }
+   ],
+   "needs_hardware": "OBS Studio with PushFPS in HDR"
   }
-]
+ ]
 }

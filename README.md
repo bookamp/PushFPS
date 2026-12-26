@@ -138,6 +138,9 @@ that, PushFPS adds what console players need:
 | **Tested capture cards** | Which cards are known to work, shown in the app |
 | **15 languages** | English, 简体中文, 繁體中文, 日本語, 한국어, Nederlands, Deutsch, Español, Français, Italiano, Português (Brasil), Türkçe, Polski, Русский, العربية |
 | **Your colours** | Six backgrounds (graphite, black for OLED screens, light, midnight, plum, forest), seven accent colours and a high contrast look |
+| **Colour vision assist** | For red-green and blue-yellow colour vision deficiencies: the colour differences your eyes can't tell apart are moved to ones they can, in the picture you see. Recordings and streams keep the original colours ([more](#colour-vision-assist-and-band-smoothing)) |
+| **Band smoothing** | Smooths the steps a compressed picture (a capture card's MJPEG, PS5 Remote Play, Xbox streaming) shows in skies, fog and dark scenes, and leaves edges, textures and text alone ([more](#colour-vision-assist-and-band-smoothing)) |
+| **Microphone noise suppression** | A small neural network (RNNoise) on your PC turns down fans, keyboards and room noise and keeps your voice, for recordings and streams |
 | **Plug and play** | Connects to your capture card when PushFPS opens and goes fullscreen when the picture appears (both optional) |
 | **Measure total delay** | A guided slow-motion phone test that shows the whole delay PushFPS adds over your capture card's passthrough |
 | **Linux and macOS (preview)** | PushFPS's own frame generation, Crosshair Hold, Frame Pacing Repair and Live HUD Lock on Vulkan, OpenGL or Metal, in the new design, with no vendor components |
@@ -859,6 +862,22 @@ also in Professional mode under *Audio*. Dolby and DTS passthrough to a receiver
 **After recording.** When a recording or an instant replay clip is saved, a card offers **Edit** (opens it in
 the editor), **Export** (trim, pick tracks, re-encode) and **Show in folder**.
 
+### Colour vision assist and band smoothing
+
+Two settings (since 4.9) change only the picture you see on your screen; recordings, streams, comparison clips
+and the virtual camera keep the picture as it is. Both are off until you choose them.
+
+- **Colour vision assist** (*Settings → Appearance*) helps if you have trouble telling some colours apart.
+  Choose *Red-weak* or *Green-weak* if red and green look alike to you, *Blue-weak* if blue and yellow do, and
+  a strength from 25 to 100 %. PushFPS works out what your eyes would see (Machado, Oliveira and Fernandes,
+  2009) and moves the difference that would be lost into colours you can tell apart, so an enemy's red marker
+  stands out from green grass. Greys, and colours everyone sees the same, don't change. It works in SDR and HDR.
+- **Band smoothing** (*Settings → Playback*, *Light*, *Medium* or *Strong*) is for compressed pictures: a
+  capture card on MJPEG, PS5 Remote Play and Xbox streaming turn a smooth sky, fog or a dark room into visible
+  steps. PushFPS smooths a pixel only where everything around it is within a step, and adds a very fine grain
+  so the screen doesn't make new steps; edges, textures and text are left exactly as they were. A higher
+  strength smooths wider steps.
+
 ## Recording, instant replay and microphone
 
 - **Record** (F8) saves what you see and hear, with the picture, sound profile and frame generation applied,
@@ -876,6 +895,10 @@ the editor), **Export** (trim, pick tracks, re-encode) and **Show in folder**.
   Turn it on next to the Record button or under *Settings, Playback*. It can run while you record. It uses
   an extra hardware encoder and some memory while it is on, so it is off by default.
 - **Microphone**: add your mic to recordings, mixed with the game sound or as its own audio track.
+  **Noise suppression** (since 4.9, off until you choose it) turns down fans, keyboards, air conditioning and
+  street sounds and keeps your voice: *Gentle* keeps a little of the room for a natural sound, *Strong* keeps
+  only the voice. It runs on your PC with RNNoise, a small neural network from Xiph.Org that OBS Studio also
+  uses, and adds 20 ms to the microphone. Streaming mode → microphone → filters.
 - **Share to Discord**: the card that appears after saving has **Share to Discord**. Without setup it copies
   the clip and opens Discord, so you paste it with Ctrl+V. With a Discord webhook in *Settings, Playback*
   it posts clips up to 10 MB straight to that channel.
@@ -951,8 +974,9 @@ features built in:
   be shrunk into a box on a background colour, and **Ctrl+Z** / **Ctrl+Y** undo and redo. Switch between the
   stream's and the recording's shape to check both; changes apply at once while you are live or recording.
 - **Transitions** between scenes: *Cut*, *Fade* or *Slow fade*.
-- **Microphone filters** (the sliders button on the microphone): rumble filter, 5-band equaliser with voice
-  presets, noise gate and compressor, then a -1 dB limiter that is always on.
+- **Microphone filters** (the sliders button on the microphone): noise suppression (RNNoise, *Gentle* or
+  *Strong*, since 4.9), rumble filter, 5-band equaliser with voice presets, noise gate and compressor, then a
+  -1 dB limiter that is always on.
 - **Status bar**: live time, bitrate and dropped frames, recording time, processing latency and the encoder.
 
 ## Video playback mode
@@ -1072,7 +1096,8 @@ generated frames included, in any scene, and can start PushFPS for you.
 | **Start PushFPS when this source is shown** | On by default |
 | **PushFPS.exe location** | Only needed if PushFPS isn't in its default folder |
 
-For sound, add an *Application Audio Capture* source and pick `PushFPS.exe`. If you start PushFPS yourself
+Since plugin 1.3.0 (PushFPS 4.9) an HDR picture comes into OBS with its real colours; it looked washed out
+before. For sound, add an *Application Audio Capture* source and pick `PushFPS.exe`. If you start PushFPS yourself
 instead of from OBS, turn on *Settings, Compatible, OBS Game Capture compatibility* in PushFPS once and
 restart it. Uninstall: `Install-PushFPS-OBS.cmd -Uninstall`.
 
@@ -1463,6 +1488,9 @@ again; PushFPS replaces the previous files.
   [moonlight-common-c](https://github.com/moonlight-stream/moonlight-common-c) (GPL-3.0); Xbox streaming uses
   [libdatachannel](https://github.com/paullouisageneau/libdatachannel) (MPL-2.0). Each release attaches a
   *streaming-source* archive with the exact source of these libraries as built.
+- Microphone noise suppression is [RNNoise](https://github.com/xiph/rnnoise) by Jean-Marc Valin, Xiph.Org and
+  Mozilla (BSD-3-Clause, [licenses/RNNoise-BSD-3-Clause.txt](licenses/RNNoise-BSD-3-Clause.txt)), taken unchanged
+  from OBS Studio's copy.
 - Third-party components and their licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 PushFPS is not affiliated with or endorsed by Apex Compute, NVIDIA, AMD, Intel, Sony, Microsoft, Nintendo, the OBS Project

@@ -32,7 +32,7 @@
 OBS_DECLARE_MODULE()
 
 #define PLUGIN_NAME "pushfps-obs"
-#define PLUGIN_VERSION "1.2.0"
+#define PLUGIN_VERSION "1.3.0"
 #define SOURCE_ID "pushfps_source"
 #define PUSHFPS_EXE L"PushFPS.exe"
 #define DEFAULT_PATH L"%LOCALAPPDATA%\\Programs\\PushFPS\\PushFPS.exe"
@@ -221,6 +221,9 @@ static obs_data_t *child_settings(int method, const char *window)
 		obs_data_set_bool(s, "capture_overlays", false);
 		obs_data_set_bool(s, "anti_cheat_hook", true);
 		obs_data_set_int(s, "hook_rate", 2); /* fast: picks PushFPS up soon after it starts */
+		/* PushFPS presents a 10-bit swap chain only for HDR10 output, and that one carries PQ (Rec. 2100):
+		 * read as sRGB, which is what game capture assumes, the picture came out washed out (issue 52). */
+		obs_data_set_string(s, "rgb10a2_space", "2100pq");
 	} else {
 		obs_data_set_int(s, "method", 2); /* Windows Graphics Capture */
 		obs_data_set_bool(s, "cursor", false);

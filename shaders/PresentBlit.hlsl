@@ -5,6 +5,8 @@
 
 #include "HdrColor.hlsli"
 #include "PresentationRotation.hlsli"
+#include "PushColourVision.hlsli"
+#include "PushDeband.hlsli"
 #ifdef VEYRA_ADAPTIVE_WIDTH
 #include "PresentationAdaptiveWidth.hlsli"
 #endif
@@ -16,6 +18,8 @@ cbuffer PresentBlitConstants : register(b0)
     // 64 = dither before output (suppresses banding when a 12-bit source is quantised
     // onto a 10-bit swapchain).
     float4 srcDims; // z flags: 1=sRGB encode, 2=fine, 4=PQ encode, 8=SDR white, 16=HDR curve, 32=PQ, 64/128=rotation, 256=dither decode
+                    // 2048..131072: PushFPS colour vision assist (PushColourVision.hlsli: mode, strength, encoded)
+                    // 262144..2097152: PushFPS band smoothing (PushDeband.hlsli: on, strength, linear)
     float4 dstDims; // x/y=client extent z/w=view center
     // Custom: static HDR brightness curve, applied on absolute nits before the PQ
     // encode. See veyra/engine/HdrOutputTuning.h for the contract; every field is
@@ -443,9 +447,15 @@ float4 psMain(VSOut input) : SV_Target
         const int2 last=int2(width,height)-1;
         color=all(scale<1.001)?MagnifySample(p,last):MinifySample(p,max(scale,1.0),size);
     }else color=sourceTex.SampleLevel(linearClamp,uv,0);
+    // PushFPS 4.9: band smoothing, on the picture as it was sampled (encoded values, or linear light with bit 21);
+    // never for the interface layer (256). Off: no bits, the colour as it was.
+    if(!(flags&256))color.rgb=PushDeband(sourceTex,linearClamp,uv,size,color.rgb,flags,input.pos.xy);
     if((flags&256)&&color.a>1e-6)color.rgb/=color.a;
     if(flags&32)color.rgb=HdrDecodePq(color.rgb);
     if(flags&8)color.rgb*=203.0/80.0; // SDR comparison white in an HDR output.
+    // PushFPS 4.9: colour vision assist, in linear light (an SDR picture is decoded and encoded again around it;
+    // an HDR10 one comes here decoded by flag 32 and leaves encoded by flag 4). Off: no bits, the colour as it was.
+    color.rgb=PushColourAssist(color.rgb,flags);
     // Custom: static HDR curve, on absolute nits (the working space is linear
     // scRGB, 1.0 = 80 nits), before the transfer function is encoded. The
     // per-pixel Dolby Vision expansion runs first, in the source's own nits, so

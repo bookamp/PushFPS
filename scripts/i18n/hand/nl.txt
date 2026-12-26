@@ -1608,3 +1608,12 @@ zh:拉伸|Uitrekken
 zh:裁剪和缩放|Bijsnijden en schalen
 zh:宽屏填充|Breedbeeldvulling
 zh:氛围填充|Ambient
+zh:降噪|Ruisonderdrukking
+zh:轻柔|Zacht
+zh:强力|Krachtig
+zh:去色带|Kleurbanden gladmaken
+zh:色觉辅助|Hulp bij kleurzien
+zh:色觉辅助强度|Sterkte van hulp bij kleurzien
+zh:红色弱|Roodzwak
+zh:绿色弱|Groenzwak
+zh:蓝色弱|Blauwzwak

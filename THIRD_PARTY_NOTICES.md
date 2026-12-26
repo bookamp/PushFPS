@@ -70,6 +70,17 @@ licenses/NVIDIA_NIS_MIT.txt).
 - src/pipeline/NisScaler.cpp uploads the stock coefficients and runs the shader
   with SDR or linear HDR inputs on the selected graphics adapter.
 
+## RNNoise (microphone noise suppression, 2026-12-26)
+
+The microphone's noise suppression (PushFPS 4.9, Streaming mode's microphone filters) runs RNNoise, the
+recurrent-network noise suppressor by Jean-Marc Valin, Mozilla and the Xiph.Org Foundation, BSD-3-Clause.
+The source is the copy OBS Studio builds (`plugins/obs-filters/rnnoise` at obsproject/obs-studio
+1aa92f2402ef4ef79c867e412a57ddc2f344e276), copied unchanged into [third_party/rnnoise](third_party/rnnoise)
+with each file's SHA-256 in [third_party/rnnoise/PUSHFPS_ORIGIN.md](third_party/rnnoise/PUSHFPS_ORIGIN.md).
+Copyright (c) 2017 Mozilla, 2007-2017 Jean-Marc Valin, 2005-2017 Xiph.Org Foundation, 2003-2004 Mark
+Borgerding. See [third_party/rnnoise/COPYING](third_party/rnnoise/COPYING) (distributed as
+licenses/RNNoise-BSD-3-Clause.txt). The model's weights are in the source; nothing is downloaded.
+
 ## AMD VideoSR
 
 src/gfx/AmfVideoSrBackend.cpp uses the public AMD AMF 1.5.3 HQ Scaler API with

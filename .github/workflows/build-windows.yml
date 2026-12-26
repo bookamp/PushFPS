@@ -124,14 +124,16 @@ jobs:
         shell: bash
         run: |
           set -e
+          # The runner's Git Bash has no unzip any more (December 2026): Python's zipfile extracts the archives.
+          unz() { python -m zipfile -e "$1" "$2"; }
           git clone -q --depth 1 --branch "$NVCODEC_TAG" https://github.com/FFmpeg/nv-codec-headers.git nv-codec-headers
-          curl -sSfL "$CUDART_ZIP" -o cudart.zip && unzip -q cudart.zip -d cudart && mv cudart/*/ cudart-root
+          curl -sSfL "$CUDART_ZIP" -o cudart.zip && unz cudart.zip cudart && mv cudart/*/ cudart-root
           test -f cudart-root/include/cuda.h
-          gh release download "$XESS_TAG" -R intel/xess -p '*.zip' -O xess.zip && unzip -q xess.zip -d xess
+          gh release download "$XESS_TAG" -R intel/xess -p '*.zip' -O xess.zip && unz xess.zip xess
           find xess -name xefg_swapchain_d3d12.h | head -1
           GIT_LFS_SKIP_SMUDGE=1 git clone -q --depth 1 --branch "$FFX2_TAG" --filter=blob:none --sparse https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK.git ffx2
           git -C ffx2 sparse-checkout set Kits/FidelityFX/api/include Kits/FidelityFX/framegeneration/include Kits/FidelityFX/upscalers/include
-          gh release download "$FFX1_TAG" -R GPUOpen-LibrariesAndSDKs/FidelityFX-SDK -p '*.zip' -O ffx1.zip && unzip -q ffx1.zip -d ffx1
+          gh release download "$FFX1_TAG" -R GPUOpen-LibrariesAndSDKs/FidelityFX-SDK -p '*.zip' -O ffx1.zip && unz ffx1.zip ffx1
           # AMD AMF SDK public headers (MIT), for AMD FRC frame generation (Veyra 2.1.9). Only the headers:
           # the AMF runtime (amfrt64.dll) comes with the user's AMD driver and is never shipped.
           git init -q amf && git -C amf remote add origin https://github.com/GPUOpen-LibrariesAndSDKs/AMF.git
@@ -373,7 +375,7 @@ jobs:
             Write-Host "$t exit $code"
             if ($code -ne 0) { $failed++ }
           }
-          foreach ($t in 'veyra_sound_profile_tests', 'veyra_push_audio_mix_tests', 'veyra_push_studio_sources_tests', 'veyra_push_benchmark_tests', 'veyra_push_hud_tests', 'veyra_push_adaptive_fg_tests', 'veyra_push_pacing_repair_tests', 'veyra_push_archive_paths_tests', 'veyra_push_crash_note_tests', 'veyra_push_compare_plan_tests', 'veyra_push_fg_health_tests', 'veyra_push_half_rate_tests', 'veyra_push_record_parts_tests', 'veyra_push_capture_audio_suggest_tests', 'veyra_push_record_quality_tests', 'veyra_push_compare_name_tests', 'veyra_push_caption_hold_tests', 'veyra_push_display_cap_tests', 'veyra_push_remote_sync_tests', 'veyra_push_pairing_input_tests', 'veyra_push_psn_sign_in_tests', 'veyra_push_retry_wait_tests', 'veyra_push_stream_size_tests', 'veyra_push_packet_stamps_tests', 'veyra_push_kbm_tests', 'veyra_push_stream_pad_tests', 'veyra_push_wasapi_clock_tests', 'veyra_push_pad_remap_tests', 'veyra_push_audio_recovery_tests', 'veyra_push_pad_registration_tests', 'veyra_push_annexb_tests', 'veyra_push_free_sync_tests', 'veyra_push_log_limiter_tests', 'veyra_push_boost_limiter_tests', 'veyra_push_pair_phase_tests', 'veyra_push_capture_device_pick_tests', 'veyra_push_capture_sharper_tests', 'veyra_push_timed_probe_tests', 'veyra_push_gpu_load_tests', 'veyra_push_ocr_tests', 'veyra_push_ocr_windows_tests', 'veyra_push_discord_presence_tests', 'veyra_push_native_files_tests', 'veyra_push_discord_client_tests', 'veyra_push_control_tests', 'veyra_push_clip_markers_tests', 'veyra_push_present_scaling_tests', 'veyra_push_hud_still_tests', 'veyra_push_overlay_tests', 'veyra_push_audio_trim_tests', 'veyra_push_compare_line_tests', 'veyra_push_measure_clock_tests', 'veyra_push_display_peak_tests', 'veyra_push_dolby_vision_tests', 'veyra_remoteplay_core_tests', 'veyra_push_perf_report_tests', 'veyra_push_half_approval_tests', 'veyra_push_view_crop_tests', 'veyra_push_flow_motion_tests', 'veyra_push_flow2_tests', 'veyra_push_flow_guard_tests', 'veyra_push_flow_predict_tests', 'veyra_push_response_tests', 'veyra_remoteplay_feedback_wire_tests', 'veyra_frame_input_tests', 'veyra_push_quality_tests', 'veyra_push_input_latency_tests', 'veyra_vrr_profile_tests', 'veyra_push_preset_compat_tests', 'veyra_preset_library_tests', 'veyra_live_timing_tests', 'veyra_presentation_worker_tests', 'veyra_adaptive_target_fps_tests', 'veyra_buffering_gate_tests', 'veyra_capture_auto_adapt_tests', 'veyra_realtime_preview_tests', 'veyra_tearing_detector_tests') {
+          foreach ($t in 'veyra_sound_profile_tests', 'veyra_push_audio_mix_tests', 'veyra_push_noise_suppress_tests', 'veyra_push_colour_vision_tests', 'veyra_push_studio_sources_tests', 'veyra_push_benchmark_tests', 'veyra_push_hud_tests', 'veyra_push_adaptive_fg_tests', 'veyra_push_pacing_repair_tests', 'veyra_push_archive_paths_tests', 'veyra_push_crash_note_tests', 'veyra_push_compare_plan_tests', 'veyra_push_fg_health_tests', 'veyra_push_half_rate_tests', 'veyra_push_record_parts_tests', 'veyra_push_capture_audio_suggest_tests', 'veyra_push_record_quality_tests', 'veyra_push_compare_name_tests', 'veyra_push_caption_hold_tests', 'veyra_push_display_cap_tests', 'veyra_push_remote_sync_tests', 'veyra_push_pairing_input_tests', 'veyra_push_psn_sign_in_tests', 'veyra_push_retry_wait_tests', 'veyra_push_stream_size_tests', 'veyra_push_packet_stamps_tests', 'veyra_push_kbm_tests', 'veyra_push_stream_pad_tests', 'veyra_push_wasapi_clock_tests', 'veyra_push_pad_remap_tests', 'veyra_push_audio_recovery_tests', 'veyra_push_pad_registration_tests', 'veyra_push_annexb_tests', 'veyra_push_free_sync_tests', 'veyra_push_log_limiter_tests', 'veyra_push_boost_limiter_tests', 'veyra_push_pair_phase_tests', 'veyra_push_capture_device_pick_tests', 'veyra_push_capture_sharper_tests', 'veyra_push_timed_probe_tests', 'veyra_push_gpu_load_tests', 'veyra_push_ocr_tests', 'veyra_push_ocr_windows_tests', 'veyra_push_discord_presence_tests', 'veyra_push_native_files_tests', 'veyra_push_discord_client_tests', 'veyra_push_control_tests', 'veyra_push_clip_markers_tests', 'veyra_push_present_scaling_tests', 'veyra_push_hud_still_tests', 'veyra_push_overlay_tests', 'veyra_push_audio_trim_tests', 'veyra_push_compare_line_tests', 'veyra_push_measure_clock_tests', 'veyra_push_display_peak_tests', 'veyra_push_dolby_vision_tests', 'veyra_remoteplay_core_tests', 'veyra_push_perf_report_tests', 'veyra_push_half_approval_tests', 'veyra_push_view_crop_tests', 'veyra_push_flow_motion_tests', 'veyra_push_flow2_tests', 'veyra_push_flow_guard_tests', 'veyra_push_flow_predict_tests', 'veyra_push_response_tests', 'veyra_remoteplay_feedback_wire_tests', 'veyra_frame_input_tests', 'veyra_push_quality_tests', 'veyra_push_input_latency_tests', 'veyra_vrr_profile_tests', 'veyra_push_preset_compat_tests', 'veyra_preset_library_tests', 'veyra_live_timing_tests', 'veyra_presentation_worker_tests', 'veyra_adaptive_target_fps_tests', 'veyra_buffering_gate_tests', 'veyra_capture_auto_adapt_tests', 'veyra_realtime_preview_tests', 'veyra_tearing_detector_tests') {
             cmake --build $env:BUILD --target $t --parallel
             if ($LASTEXITCODE -ne 0) { Write-Host "::error::$t did not build"; $failed++; continue }
             $exe = Get-ChildItem $env:BUILD -Recurse -Filter "$t.exe" | Select-Object -First 1
@@ -887,7 +889,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       OBS_HEADERS_TAG: 31.0.0
-      OBS_PLUGIN_VERSION: 1.2.0
+      OBS_PLUGIN_VERSION: 1.3.0
     steps:
       - uses: actions/checkout@v4
         with:
@@ -939,7 +941,7 @@ jobs:
           $pkg = (Get-ChildItem D:\obs-pkg -Directory | Select-Object -First 1).FullName
           # Latest OBS (33+) with only the new plugin layout: what OBS 34 will require.
           ./obs-plugin/ci/obs-load-test.ps1 -PackageDir $pkg -NewLayoutOnly -StopWhen 'capture method' `
-            -Expect '\[pushfps-obs\] loaded version 1\.2\.0', '\[pushfps-obs\] source created',
+            -Expect "\[pushfps-obs\] loaded version $([regex]::Escape($env:OBS_PLUGIN_VERSION))", '\[pushfps-obs\] source created',
                     '\[pushfps-obs\] capture method: game_capture', '\[pushfps-obs\] PushFPS is not running yet'
 
       - uses: actions/upload-artifact@v4

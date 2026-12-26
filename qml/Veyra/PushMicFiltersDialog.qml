@@ -5,7 +5,8 @@
 // channel, dialog key "micfilters"): rumble filter, 5-band EQ with presets, noise gate and
 // compressor, then a limiter that is always on. They run once on the microphone capture thread
 // (engine/PushAudioMix.h), so every recording, the instant replay and every stream get the same
-// voice. Preferences micHighPass, micEqOn, micEq ("a,b,c,d,e" dB), micGate, micGateDb, micCompressor.
+// voice. Preferences micHighPass, micEqOn, micEq ("a,b,c,d,e" dB), micGate, micGateDb, micCompressor, and
+// micNoise (PushFPS 4.9: noise suppression by RNNoise, engine/PushNoiseSuppress.h; 0 off, 1 gentle, 2 strong).
 import QtQuick
 import QtQuick.Layouts
 
@@ -88,7 +89,24 @@ DialogLayer {
         return db
     }
 
+    readonly property int noise: Math.max(0, Math.min(2, Number(veyra.preferences.micNoise || 0)))
+
     DialogGroup {
+        VRow {
+            objectName: "mic-noise-row"
+            label: qsTr("降噪")
+            help: qsTr("一个在本机运行的小型神经网络（RNNoise）分辨人声和噪音，把风扇、键盘、空调和街道的声音压下去。「轻柔」在处理后的声音下保留四分之一原声，人声更自然；「强力」去得最干净。麦克风声音会晚 20 毫秒。")
+            hint: filters.noise === 0 ? qsTr("压低风扇、键盘和房间里的噪音，只留下你的声音")
+                : filters.noise === 1 ? qsTr("轻柔：去掉大部分噪音，保留一些原声")
+                : qsTr("强力：只留下人声")
+            hintBelow: true
+            VSeg {
+                objectName: "mic-noise"
+                options: [{ id: "0", label: qsTr("关") }, { id: "1", label: qsTr("轻柔") }, { id: "2", label: qsTr("强力") }]
+                current: String(filters.noise)
+                onPicked: id => veyra.setPreference("micNoise", Number(id))
+            }
+        }
         VRow {
             label: qsTr("低频滤除")
             hint: qsTr("去掉 80 Hz 以下的嗡嗡声、桌面震动和风扇声")
@@ -230,6 +248,7 @@ DialogLayer {
             veyra.setPreference("micGate", false)
             veyra.setPreference("micCompressor", false)
             veyra.setPreference("micEqOn", false)
+            veyra.setPreference("micNoise", 0)
         } else filters.dialogHost.close()
     }
 }

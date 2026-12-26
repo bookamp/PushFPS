@@ -244,6 +244,8 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
     applyPreference(QStringLiteral("nisSharpness"));
     applyPreference(QStringLiteral("pushAmbientFill"));
     applyPreference(QStringLiteral("pushSharpScaling"));
+    applyPreference(QStringLiteral("pushColourVision"));
+    applyPreference(QStringLiteral("pushDeband"));
     applyPreference(QStringLiteral("pushCompareSwap"));
     applyPreference(QStringLiteral("pushMeasureClock"));
     applyPreference(QStringLiteral("pushControl"));   // local control: listens only when it was switched on

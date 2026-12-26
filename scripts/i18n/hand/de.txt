@@ -1609,3 +1609,12 @@ zh:拉伸|Strecken
 zh:裁剪和缩放|Zuschneiden und Größe
 zh:宽屏填充|Breitbildfüllung
 zh:氛围填充|Ambient
+zh:降噪|Rauschunterdrückung
+zh:轻柔|Sanft
+zh:强力|Kräftig
+zh:去色带|Farbstufen glätten
+zh:色觉辅助|Farbsehhilfe
+zh:色觉辅助强度|Stärke der Farbsehhilfe
+zh:红色弱|Rotschwäche
+zh:绿色弱|Grünschwäche
+zh:蓝色弱|Blauschwäche

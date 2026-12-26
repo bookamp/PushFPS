@@ -7,6 +7,8 @@
 #include "veyra/diagnostics/PresentCallTrace.h"
 #include "veyra/engine/PresentationGeometry.h"
 #include "veyra/engine/PushAmbient.h"
+#include "veyra/engine/PushColourVision.h"
+#include "veyra/engine/PushDeband.h"
 #include "veyra/pipeline/EnhanceGraph.h"
 #include "veyra/gfx/D3D12DeviceContext.h"
 #include "veyra/gfx/CommandSlotRing.h"
@@ -804,6 +806,17 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
     const float curveFlag=(hdrCurve.enabled&&graph.hdrOutput())?16.0f:0.0f;
     const bool p7Frame=graph.doviP7Active();
     const float ditherFlag=(graph.hdrOutput()&&p7Frame)?512.0f:0.0f;   // 256 is the alpha round trip in 2.1.6
+    // PushFPS 4.9: colour vision assist (PushColourVision.h), read once a frame. Its bits go to every draw of the
+    // picture through samplingFlags; an SDR output's frames are encoded values, so the picture's own draw also
+    // says so (the comparison's reference is linear and is encoded by flag 1 after the assist).
+    const auto colourMode=pushColourVisionMode();
+    const bool colourAssist=colourMode!=PushColourVisionMode::Off;
+    const float colourFlags=float(pushColourVisionFlags(colourMode,pushColourVisionPercent(),false));
+    const float colourEncoded=colourAssist&&!graph.hdrOutput()&&!graph.hdr10Output()?float(kPushColourEncodedBit):0.0f;
+    // PushFPS 4.9: band smoothing (PushDeband.hlsli), the picture's own draw only (not the comparison's original side,
+    // not the ambient backdrop). An scRGB output's frames are linear light: the shader judges steps relatively there.
+    const int debandChoice=pushDeband();
+    const float debandFlags=float(pushDebandFlags(debandChoice,graph.hdrOutput()&&!graph.hdr10Output(),graph.hdr10Output()));
     const auto srcDesc=source->GetDesc();
     const auto bbDesc=bb->GetDesc();
     // PushFPS (PushPresentScaling.h): the fine path for every source, or only where it always was.
@@ -813,7 +826,7 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
         widthRatio==1.0f&&view.quarterTurns()==0&&view.zoom==1.0f&&view.centerX==0.5f&&view.centerY==0.5f&&
         uint32_t(rc.right)==graph.workWidth()&&uint32_t(rc.bottom)==graph.workHeight()&&
         sink_.bufferWidth()==graph.workWidth()&&sink_.bufferHeight()==graph.workHeight()&&
-        renderW==float(rc.right)&&renderH==float(rc.bottom)&&curveFlag==0.0f&&ditherFlag==0.0f&&!doviExpansionActive&&
+        renderW==float(rc.right)&&renderH==float(rc.bottom)&&curveFlag==0.0f&&ditherFlag==0.0f&&!doviExpansionActive&&!colourAssist&&debandChoice==0&&
         srcDesc.Width==bbDesc.Width&&srcDesc.Height==bbDesc.Height&&srcDesc.Format==bbDesc.Format;
     const auto bufferWidth=sink_.bufferWidth(),bufferHeight=sink_.bufferHeight();
     ID3D12DescriptorHeap* heaps[]={pass_.heap.Get()};
@@ -897,7 +910,7 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
         ambient_.render(list,slot+(generated?2:0),source);
     list->SetDescriptorHeaps(1,heaps);list->SetGraphicsRootSignature(pass_.rootSig.Get());list->SetPipelineState(blitState);
     const float rotationFlags=float(view.quarterTurns()<<6);
-    const float samplingFlags=(finePresentation?2.0f:0.0f)+rotationFlags;
+    const float samplingFlags=(finePresentation?2.0f:0.0f)+rotationFlags+colourFlags;
     // PresentBlit uses a contain mapping. Cancel its fit so these dimensions
     // express the exact shared display transform, including stretch/SAR/fill.
     const float inverseFit=1.0f/std::min(float(rc.right)/renderW,float(rc.bottom)/renderH);
@@ -913,7 +926,8 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
     // The reconstruction produces 12 bits and the swapchain takes 10, and the hardware
     // truncates on resolve, which leaves banding in smooth gradients. A sub-LSB offset
     // turns that step into noise the eye averages away.
-    mainFlags=samplingFlags+curveFlag+(curveFlag&&graph.hdr10Output()?36.0f:0.0f)+ditherFlag;
+    // (PushFPS 4.9: the assist works in linear light, so an HDR10 picture is decoded and encoded around it as for the curve.)
+    mainFlags=samplingFlags+curveFlag+((curveFlag||colourAssist)&&graph.hdr10Output()?36.0f:0.0f)+ditherFlag+colourEncoded+debandFlags;
     dims[0]=renderW;dims[1]=renderH;dims[2]=mainFlags;dims[3]=inverseFit;
     dims[4]=float(rc.right);dims[5]=float(rc.bottom);dims[6]=view.centerX;dims[7]=view.centerY;
     // The blit sees the per-frame curve when Dolby Vision follow is on; every
@@ -995,7 +1009,7 @@ bool VideoPresenter::presentImpl(gfx::D3D12DeviceContext& ctx,gfx::CommandSlotRi
         // Its gain is extras.w (> 0); the picture's own draw then says "leave the bars" with extras.w = -1.
         float backdrop[20];std::copy(std::begin(dims),std::end(dims),backdrop);
         const auto [coverW,coverH]=pushAmbientCover(float(rc.right),float(rc.bottom),renderW,renderH);
-        backdrop[0]=coverW;backdrop[1]=coverH;backdrop[2]=2.0f+rotationFlags+(graph.hdr10Output()?36.0f:0.0f);
+        backdrop[0]=coverW;backdrop[1]=coverH;backdrop[2]=2.0f+rotationFlags+(graph.hdr10Output()?36.0f:0.0f)+colourFlags+colourEncoded;
         backdrop[3]=1.0f/std::min(float(rc.right)/coverW,float(rc.bottom)/coverH);backdrop[6]=.5f;backdrop[7]=.5f;
         backdrop[14]=1.0f;backdrop[15]=0.0f;backdrop[16]=0.0f;backdrop[17]=0.0f;backdrop[18]=0.0f;
         backdrop[19]=graph.hdrOutput()?kPushAmbientLinearGain:kPushAmbientEncodedGain;

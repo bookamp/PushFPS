@@ -1609,3 +1609,12 @@ zh:拉伸|Étirer
 zh:裁剪和缩放|Rogner et redimensionner
 zh:宽屏填充|Remplissage grand écran
 zh:氛围填充|Ambient
+zh:降噪|Suppression du bruit
+zh:轻柔|Doux
+zh:强力|Puissant
+zh:去色带|Lisser les bandes
+zh:色觉辅助|Aide à la vision des couleurs
+zh:色觉辅助强度|Intensité de l'aide à la vision des couleurs
+zh:红色弱|Protan (rouge)
+zh:绿色弱|Deutan (vert)
+zh:蓝色弱|Tritan (bleu)

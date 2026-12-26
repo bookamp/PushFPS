@@ -11,7 +11,13 @@ asset=mediamtx_${version}_${suffix}
 curl -fsSL -o "$asset" "https://github.com/bluenviron/mediamtx/releases/download/${version}/${asset}"
 curl -fsSL -o checksums.sha256 "https://github.com/bluenviron/mediamtx/releases/download/${version}/checksums.sha256"
 grep -E "[ *]${asset}\$" checksums.sha256 | sed "s#\*# #" | sha256sum -c -
-case "$asset" in *.zip) unzip -q "$asset" ;; *) tar -xzf "$asset" ;; esac
+# The Windows runner's Git Bash has no unzip any more (December 2026): Python's zipfile extracts it there.
+unpack_zip() {
+    if command -v unzip >/dev/null 2>&1; then unzip -q "$1"
+    elif command -v python >/dev/null 2>&1; then python -m zipfile -e "$1" .
+    else python3 -m zipfile -e "$1" .; fi
+}
+case "$asset" in *.zip) unpack_zip "$asset" ;; *) tar -xzf "$asset" ;; esac
 # MSYS_NO_PATHCONV: Git Bash on Windows would turn "/CN=..." into a file path.
 MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -nodes -keyout server.key -out server.crt -days 2 -subj "/CN=127.0.0.1" \
     -addext "subjectAltName=IP:127.0.0.1" -addext "basicConstraints=critical,CA:TRUE" 2>&1 | tail -n 3

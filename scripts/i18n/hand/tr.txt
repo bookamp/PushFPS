@@ -1608,3 +1608,12 @@ zh:拉伸|Ger
 zh:裁剪和缩放|Kırp ve yeniden boyutlandır
 zh:宽屏填充|Geniş ekran dolgusu
 zh:氛围填充|Ambient
+zh:降噪|Gürültü bastırma
+zh:轻柔|Hafif
+zh:强力|Güçlü
+zh:去色带|Renk bantlarını yumuşat
+zh:色觉辅助|Renk görme yardımı
+zh:色觉辅助强度|Renk görme yardımı gücü
+zh:红色弱|Kırmızı zayıflığı
+zh:绿色弱|Yeşil zayıflığı
+zh:蓝色弱|Mavi zayıflığı

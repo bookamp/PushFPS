@@ -4,7 +4,7 @@
 //
 // The mix itself (game fader and mute, microphone filters, fader and mute) is kept in preferences
 // (mixGameDb, mixGameMuted, mixMicDb, mixMicMuted, micHighPass, micEqOn, micEq, micGate, micGateDb,
-// micCompressor; validated in Preferences.cpp) and applied process-wide by applyPushMix
+// micCompressor, micNoise; validated in Preferences.cpp) and applied process-wide by applyPushMix
 // (engine/PushAudioMix.h). While the streaming mode is on screen, pushSetStudioMeters keeps the
 // game sound tap and (when the microphone is used for recordings or streams) the microphone open
 // so their meters move before anything records, as in OBS; the page turns them off when it leaves.
@@ -233,6 +233,7 @@ void QmlPlayerBridge::applyPushMix() {
     s.micGate = impl_->prefBool("micGate", false);
     s.micGateDb = float(impl_->prefInt("micGateDb", -45));
     s.micCompressor = impl_->prefBool("micCompressor", false);
+    s.micNoise = impl_->prefInt("micNoise", 0);   // PushFPS 4.9: RNNoise noise suppression (PushNoiseSuppress.h)
     engine::setPushMix(s);
     engine::PushAuxSettings aux;
     aux.desktop = impl_->prefBool("mixDesktopOn", false);

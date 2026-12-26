@@ -5,6 +5,8 @@
 #include "veyra/engine/PushAmbient.h"
 #include "veyra/engine/PushCompareLine.h"
 #include "veyra/engine/PushPresentScaling.h"
+#include "veyra/engine/PushColourVision.h"
+#include "veyra/engine/PushDeband.h"
 #include "veyra/engine/PushMeasureClock.h"
 #include "veyra/Brand.h"
 
@@ -297,6 +299,7 @@ bool QmlPlayerBridge::setPreference(const QString& key, const QVariant& value) {
         {"mixGameDb", {-60, 12}},
         {"mixMicDb", {-60, 20}},
         {"micGateDb", {-80, -10}},
+        {"micNoise", {0, 2}},
         // PushFPS streaming mode: desktop audio and the extra input (engine/PushAuxAudio.h), and the
         // scene transition length in ms (0 = cut).
         {"mixDesktopDb", {-60, 12}},
@@ -324,6 +327,11 @@ bool QmlPlayerBridge::setPreference(const QString& key, const QVariant& value) {
         {"pushLatencyX", {0, 1000}}, {"pushLatencyY", {0, 1000}},
         // PushFPS: the size of the on-screen readout (PushLatencyBadge.qml): 0 standard, 1 large, 2 largest.
         {"pushLatencySize", {0, 2}},
+        // PushFPS 4.9 colour vision assist (engine/PushColourVision.h): 0 off, 1 protan, 2 deutan, 3 tritan; strength in percent.
+        {"pushColourVision", {0, 3}},
+        {"pushColourVisionStrength", {25, 100}},
+        // PushFPS 4.9 band smoothing (engine/PushDeband.h): 0 off, 1 light, 2 medium, 3 strong.
+        {"pushDeband", {0, 3}},
         // PushFPS reading the text on the picture: the part read (ui/PushOcr.h regionFor: 0 whole, 1 lower
         // half, 2 lower third, 3 upper half).
         {"pushReadRegion", {0, 3}},
@@ -714,7 +722,7 @@ void QmlPlayerBridge::applyPreference(const QString& key) {
     }
     else if (key == QLatin1String("mixGameDb") || key == QLatin1String("mixGameMuted") || key == QLatin1String("mixMicDb") ||
              key == QLatin1String("mixMicMuted") || key == QLatin1String("micHighPass") || key == QLatin1String("micEqOn") ||
-             key == QLatin1String("micEq") || key == QLatin1String("micGate") || key == QLatin1String("micGateDb") ||
+             key == QLatin1String("micEq") || key == QLatin1String("micGate") || key == QLatin1String("micGateDb") || key == QLatin1String("micNoise") ||
              key == QLatin1String("micCompressor") || key == QLatin1String("mixDesktopOn") || key == QLatin1String("mixDesktopDb") ||
              key == QLatin1String("mixDesktopMuted") || key == QLatin1String("mixAuxOn") || key == QLatin1String("mixAuxDb") ||
              key == QLatin1String("mixAuxMuted") || key == QLatin1String("mixAuxDevice"))
@@ -763,6 +771,11 @@ void QmlPlayerBridge::applyPreference(const QString& key) {
         engine::setPushAmbientFill(impl_->prefBool("pushAmbientFill", false));   // read by the presenter at every frame
     else if (key == QLatin1String("pushSharpScaling"))
         engine::setPushSharpScaling(impl_->prefBool("pushSharpScaling", true));   // on unless switched off; read at every frame
+    else if (key == QLatin1String("pushColourVision") || key == QLatin1String("pushColourVisionStrength"))
+        // PushFPS 4.9: off unless chosen; what is shown only (recordings and streams keep the colours); read at every frame.
+        engine::setPushColourVision(uint32_t(std::clamp(impl_->prefInt("pushColourVision", 0), 0, 3)), impl_->prefInt("pushColourVisionStrength", 100));
+    else if (key == QLatin1String("pushDeband"))
+        engine::setPushDeband(impl_->prefInt("pushDeband", 0));   // PushFPS 4.9: off unless chosen; read at every frame
     else if (key == QLatin1String("pushCompareSwap"))
         engine::setPushCompareSwapped(impl_->prefBool("pushCompareSwap", false));   // off unless switched on; read at every frame
     else if (key == QLatin1String("pushMeasureClock"))

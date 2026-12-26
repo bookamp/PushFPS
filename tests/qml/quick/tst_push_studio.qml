@@ -486,6 +486,24 @@ Item {
             compare(host.dialog, "")
         }
 
+        // PushFPS 4.9: noise suppression (RNNoise) is off unless chosen, is the first filter, and "all off" ends it.
+        function test_microphone_noise_suppression_is_chosen_and_switched_off() {
+            host.dialog = "micfilters"
+            verify(filters.shown)
+            const row = control(filters, "mic-noise-row")
+            tryVerify(function() { return row.visible }, 3000, "the row shows once the dialog has faded in")
+            const seg = control(filters, "mic-noise")
+            compare(seg.current, "0", "off unless chosen")
+            seg.picked("1")
+            compare(veyra.preferences.micNoise, 1)
+            tryCompare(seg, "current", "1")
+            seg.picked("2")
+            compare(veyra.preferences.micNoise, 2)
+            filters.actionTriggered(qsTr("全部关闭"))
+            compare(veyra.preferences.micNoise, 0)
+            filters.actionTriggered(qsTr("完成"))
+        }
+
         function test_pushflow_is_chosen_in_streaming_mode() {
             veyra.fgBackendChoices = [{ id: "pushflow", label: "PushFlow" }, { id: "dlss", label: "DLSS" }]
             veyra.fgBackendName = "dlss"

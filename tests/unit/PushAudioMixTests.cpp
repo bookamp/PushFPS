@@ -135,6 +135,34 @@ int main() {
         check(peakOf(pcm, 4800) < 1e-4 && pushMicMeter().take().peakDb < -60, "muted microphone is silent and meters silent");
         setPushMix({});
     }
+    // PushFPS 4.9: noise suppression, first in the microphone chain (PushNoiseSuppress.h).
+    {
+        PushMixSettings s; s.micNoise = 7;
+        check(s.sanitized().micNoise == 2, "noise suppression's choice is 0, 1 or 2");
+        s.micNoise = -1;
+        check(s.sanitized().micNoise == 0, "a negative choice is off");
+        check(pushNoiseMix(1) == 0.25f && pushNoiseMix(2) == 0.0f && pushNoiseMix(0) == 0.0f, "gentle keeps a quarter of the voice");
+        // Room noise through the whole chain with it on: far quieter after a second.
+        s = {}; s.micNoise = 2; setPushMix(s);
+        std::vector<float> pcm(size_t(48000) * 3 * 2);
+        unsigned seed = 7; float low = 0;
+        for (size_t i = 0; i < pcm.size() / 2; ++i) {
+            seed = seed * 1664525u + 1013904223u;
+            low = 0.9f * low + 0.1f * (float(int(seed) >> 8) / float(1 << 23));
+            pcm[i * 2] = pcm[i * 2 + 1] = 0.03f * low;
+        }
+        const auto in = pcm;
+        for (size_t i = 0; i < pcm.size() / 2; i += 480) pushProcessMicrophone(pcm.data() + i * 2, 480);
+        double eIn = 0, eOut = 0;
+        for (size_t i = 48000 * 2; i < pcm.size() / 2; ++i) { eIn += double(in[i * 2]) * in[i * 2]; eOut += double(pcm[i * 2]) * pcm[i * 2]; }
+        check(eOut < eIn * 0.01, "with noise suppression on, room noise leaves the microphone chain 20 dB quieter");
+        setPushMix({});
+        auto again = in;
+        for (size_t i = 0; i < again.size() / 2; i += 480) pushProcessMicrophone(again.data() + i * 2, 480);
+        bool same = true;
+        for (size_t i = 0; i < again.size(); ++i) same = same && std::abs(again[i] - in[i]) < 1e-6f;
+        check(same, "switched off, the chain gives the microphone back as it was");
+    }
     std::printf("%s (%d failures)\n", failures ? "FAILED" : "OK", failures);
     return failures ? 1 : 0;
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 DosukaSOL and the PushFPS contributors. Part of PushFPS, a modified version of Veyra.
 #include "veyra/engine/PushAudioMix.h"
+#include "veyra/engine/PushNoiseSuppress.h"
 
 #include <mutex>
 
@@ -37,9 +38,16 @@ void pushProcessMicrophone(float* stereo, size_t frames) {
     // One microphone capture thread at a time (MicrophoneCapture's hub); the processor keeps the
     // filter state between packets.
     static PushMicProcessor processor;
+    static PushNoiseSuppressor noise;   // PushFPS 4.9: RNNoise, first in the chain
     static uint64_t seen = 0;
     const uint64_t version = mixVersion.load();
-    if (version != seen) { processor.configure(pushMix()); seen = version; }
+    if (version != seen) {
+        const PushMixSettings s = pushMix();
+        processor.configure(s);
+        noise.configure(s.micNoise > 0, pushNoiseMix(s.micNoise));
+        seen = version;
+    }
+    noise.process(stereo, frames);
     processor.process(stereo, frames);
     micMeter.feed(stereo, frames, 2);
 }

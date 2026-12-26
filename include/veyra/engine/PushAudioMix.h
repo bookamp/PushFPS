@@ -8,7 +8,8 @@
 //    (LiveRecorder renderedPcm). What you hear yourself keeps the player's own volume, the way
 //    OBS separates monitoring from the output mix.
 //  - Microphone: a filter chain run once on the microphone capture thread (MicrophoneCapture.cpp)
-//    before every recorder and stream gets the packet: rumble filter (80 Hz high-pass), 5-band EQ,
+//    before every recorder and stream gets the packet: noise suppression (PushFPS 4.9, RNNoise:
+//    PushNoiseSuppress.h, before everything else), rumble filter (80 Hz high-pass), 5-band EQ,
 //    noise gate, compressor, fader with mute, then a peak limiter at -1 dBFS. Fader and mute
 //    changes glide over ~10 ms so they never click.
 //  - Level meters: peak and RMS of what each source sends (after its fader), read by the
@@ -40,6 +41,7 @@ struct PushMixSettings {
     std::array<float, kMicEqBands> micEqDb{};    // -12..+12 dB per band
     bool micGate = false; float micGateDb = -45; // noise gate: opens above the threshold, -80..-10 dB
     bool micCompressor = false;                  // 3:1 above -18 dBFS, +6 dB make-up
+    int micNoise = 0;                            // noise suppression: 0 off, 1 gentle (a quarter of the voice kept), 2 strong
     bool operator==(const PushMixSettings&) const = default;
     PushMixSettings sanitized() const {
         PushMixSettings s = *this;
@@ -48,6 +50,7 @@ struct PushMixSettings {
         s.micDb = clean(s.micDb, kMixFloorDb, 20.0f, 0.0f);
         s.micGateDb = clean(s.micGateDb, -80.0f, -10.0f, -45.0f);
         for (float& g : s.micEqDb) g = clean(g, -kMicEqMaxDb, kMicEqMaxDb, 0.0f);
+        s.micNoise = std::clamp(s.micNoise, 0, 2);
         return s;
     }
 };
@@ -222,5 +225,7 @@ PushLevelMeter& pushGameMeter();
 PushLevelMeter& pushMicMeter();
 // Microphone capture thread: runs the filter chain on a packet in place and meters it.
 void pushProcessMicrophone(float* stereo, size_t frames);
+// The share of the original voice each noise suppression choice keeps (0 off and strong, 0.25 gentle).
+inline float pushNoiseMix(int choice) { return choice == 1 ? 0.25f : 0.0f; }
 
 } // namespace veyra::engine

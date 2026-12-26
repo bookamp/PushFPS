@@ -35,6 +35,8 @@
 #include "veyra/engine/RecordingCompare.h"
 #include "veyra/engine/PushStreamOverlay.h"
 #include "veyra/engine/PushCanvas.h"
+#include "veyra/engine/PushColourVision.h"
+#include "veyra/engine/PushDeband.h"
 #include "veyra/pipeline/GpuPassUtils.h"
 
 #include <d3d12sdklayers.h>
@@ -602,6 +604,183 @@ void testCanvasConvert(Gpu& gpu) {
     check(run(box, 64, 36, py), tag + ": box runs");
     check(py[size_t(27) * 64 + 34] == 235, tag + ": the cropped picture (no black quarter) in its box");
     check(std::abs(int(py[size_t(4) * 64 + 4]) - 173) <= 1, tag + ": green background around it");
+    check(!gpu.debugErrors(), tag + ": no D3D12 debug errors");
+}
+
+// PushFPS 4.9 colour vision assist (engine/PushColourVision.h): the present shader's own include
+// (PushColourVision.hlsli, run here by PushColourVisionCheck.hlsl) against the reference, colour by colour, for each
+// mode at two strengths, in linear light (with HDR values above white) and on sRGB-encoded values; greys untouched.
+void testColourVision(Gpu& gpu) {
+    using namespace engine;
+    const std::string tag = "colour vision";
+    auto* device = gpu.device.Get();
+    std::vector<std::array<float, 3>> colours;
+    for (float g : {0.0f, 0.18f, 0.5f, 1.0f}) colours.push_back({g, g, g});
+    for (int r = 0; r < 4; ++r) for (int gr = 0; gr < 4; ++gr) for (int b = 0; b < 4; ++b) colours.push_back({r / 3.0f, gr / 3.0f, b / 3.0f});
+    colours.push_back({4.0f, 0.5f, 0.2f}); colours.push_back({0.3f, 6.0f, 1.0f}); colours.push_back({-0.2f, 0.4f, 0.9f});
+    const uint32_t N = uint32_t(colours.size());
+    constexpr DXGI_FORMAT F = DXGI_FORMAT_R32G32B32A32_FLOAT;
+    Plane in{pipeline::makeTexture(device, N, 1, F, false), F, N, 1, 16};
+    Plane out{pipeline::makeTexture(device, N, 1, F, true), F, N, 1, 16};
+    pipeline::ComputePass pass;
+    pipeline::DescriptorStager stager;
+    std::vector<uint8_t> shader;
+    const bool made = in.texture && out.texture && pass.loadShader("PushColourVisionCheck.dxil", shader) && pass.create(device, shader, 2, 1, 1, 4) &&
+                      stager.initialize(device, 1);
+    check(made, tag + ": shader loaded");
+    if (!made) return;
+    D3D12_SHADER_RESOURCE_VIEW_DESC view{};
+    view.Format = F; view.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
+    view.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING; view.Texture2D.MipLevels = 1;
+    stager.stageSrv(in.texture.Get(), &view, pass.heap.Get(), 0);
+    pipeline::makeUav(device, out.texture.Get(), F, pipeline::cpuHandleOf(pass, 1));
+    D3D12_RESOURCE_STATES inState = D3D12_RESOURCE_STATE_COMMON, outState = D3D12_RESOURCE_STATE_COMMON;
+    const auto run = [&](uint32_t flags, bool encoded, double& worst) {
+        std::vector<uint8_t> px(size_t(N) * 16);
+        for (uint32_t i = 0; i < N; ++i) {
+            auto c = colours[i];
+            if (encoded) for (float& v : c) v = std::clamp(v, 0.0f, 1.0f);
+            const float v4[4] = {c[0], c[1], c[2], 1.0f};
+            std::memcpy(px.data() + size_t(i) * 16, v4, 16);
+        }
+        if (!gpu.begin()) return false;
+        auto up = recordFill(gpu, in, px, inState, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        inState = D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
+        if (outState != D3D12_RESOURCE_STATE_UNORDERED_ACCESS) {
+            D3D12_RESOURCE_BARRIER b{}; b.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION; b.Transition.pResource = out.texture.Get();
+            b.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES; b.Transition.StateBefore = outState;
+            b.Transition.StateAfter = D3D12_RESOURCE_STATE_UNORDERED_ACCESS; gpu.list->ResourceBarrier(1, &b);
+            outState = D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
+        }
+        const float constants[4] = {std::bit_cast<float>(N), std::bit_cast<float>(flags), 0.0f, 0.0f};
+        pass.bind(gpu.list.Get(), constants, pipeline::gpuHandleOf(pass, 0).ptr, pipeline::gpuHandleOf(pass, 1).ptr);
+        gpu.list->Dispatch((N + 63) / 64, 1, 1);
+        auto rb = recordRead(gpu, out, outState);
+        if (!gpu.submitAndWait()) return false;
+        const auto raw = mapRead(out, rb.Get());
+        if (raw.size() != size_t(N) * 16) return false;
+        worst = 0;
+        for (uint32_t i = 0; i < N; ++i) {
+            float got[4]; std::memcpy(got, raw.data() + size_t(i) * 16, 16);
+            std::array<float, 3> c = colours[i];
+            if (encoded) for (float& v : c) v = std::clamp(v, 0.0f, 1.0f);
+            const auto want = pushColourAssist(c, flags);
+            for (int k = 0; k < 3; ++k) {
+                if (!std::isfinite(got[k])) { worst = 1e9; continue; }
+                worst = std::max(worst, double(std::fabs(got[k] - want[size_t(k)])) / (1.0 + std::fabs(want[size_t(k)])));
+            }
+        }
+        return true;
+    };
+    for (uint32_t mode = 1; mode <= 3; ++mode)
+        for (int pct : {50, 100})
+            for (bool encoded : {false, true}) {
+                double worst = 1e9;
+                const uint32_t flags = pushColourVisionFlags(PushColourVisionMode(mode), pct, encoded) | 2u;   // with the fine bit beside it
+                const bool ran = run(flags, encoded, worst);
+                check(ran && worst < 2e-4, std::format("{}: mode {} at {}% {}: the shader is the reference (worst {:.2e})", tag, mode, pct,
+                                                       encoded ? "on encoded values" : "in linear light", worst));
+            }
+    double off = 1e9;
+    check(run(2u, false, off) && off == 0.0, tag + ": without its bits the colour is exactly what went in");
+    check(!gpu.debugErrors(), tag + ": no D3D12 debug errors");
+}
+
+// PushFPS 4.9 band smoothing (engine/PushDeband.h): the present shader's own include (PushDeband.hlsli, run here by
+// PushDebandCheck.hlsl) over a picture with a banded ramp beside a hard edge. Off: every pixel exactly as it was. On:
+// the ramp's steps get far smaller and its column means lie far closer to the true ramp (the grain averages out down
+// a column), the pixels next to the edge are untouched, nothing leaves the ramp's range. The same picture and
+// measures were simulated in plain C++ first: column means 0.25 -> 0.05..0.08 of a step, largest step 1 -> 0.3.
+void testDeband(Gpu& gpu) {
+    using namespace engine;
+    const std::string tag = "deband";
+    auto* device = gpu.device.Get();
+    constexpr uint32_t W = 512, H = 64;
+    constexpr DXGI_FORMAT F = DXGI_FORMAT_R32G32B32A32_FLOAT;
+    // Left 384 columns: a ramp from 100/255 to 124/255 rounded to 8-bit steps (bands 16 wide). Right: an edge at 448.
+    auto truth = [](uint32_t x) { return (100.0f + 24.0f * float(x) / 384.0f) / 255.0f; };
+    std::vector<uint8_t> px(size_t(W) * H * 16);
+    std::vector<float> in(size_t(W) * H);
+    for (uint32_t y = 0; y < H; ++y)
+        for (uint32_t x = 0; x < W; ++x) {
+            float v = x < 384 ? std::round(truth(x) * 255.0f) / 255.0f : (x < 448 ? 0.05f : 0.95f);
+            in[size_t(y) * W + x] = v;
+            const float v4[4] = {v, v, v, 1.0f};
+            std::memcpy(px.data() + (size_t(y) * W + x) * 16, v4, 16);
+        }
+    Plane src{pipeline::makeTexture(device, W, H, F, false), F, W, H, 16};
+    Plane out{pipeline::makeTexture(device, W, H, F, true), F, W, H, 16};
+    pipeline::ComputePass pass;
+    pipeline::DescriptorStager stager;
+    std::vector<uint8_t> shader;
+    const bool made = src.texture && out.texture && pass.loadShader("PushDebandCheck.dxil", shader) &&
+                      pass.create(device, shader, 2, 1, 1, 4, 0, true) && stager.initialize(device, 1);
+    check(made, tag + ": shader loaded");
+    if (!made) return;
+    if (!gpu.begin()) return;
+    auto up = recordFill(gpu, src, px, D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+    check(gpu.submitAndWait(), tag + ": picture uploaded");
+    D3D12_SHADER_RESOURCE_VIEW_DESC view{};
+    view.Format = F; view.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
+    view.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING; view.Texture2D.MipLevels = 1;
+    stager.stageSrv(src.texture.Get(), &view, pass.heap.Get(), 0);
+    pipeline::makeUav(device, out.texture.Get(), F, pipeline::cpuHandleOf(pass, 1));
+    D3D12_RESOURCE_STATES outState = D3D12_RESOURCE_STATE_COMMON;
+    const auto run = [&](uint32_t flags, std::vector<float>& result) {
+        if (!gpu.begin()) return false;
+        if (outState != D3D12_RESOURCE_STATE_UNORDERED_ACCESS) {
+            D3D12_RESOURCE_BARRIER b{}; b.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION; b.Transition.pResource = out.texture.Get();
+            b.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES; b.Transition.StateBefore = outState;
+            b.Transition.StateAfter = D3D12_RESOURCE_STATE_UNORDERED_ACCESS; gpu.list->ResourceBarrier(1, &b);
+            outState = D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
+        }
+        const float constants[4] = {std::bit_cast<float>(W), std::bit_cast<float>(H), std::bit_cast<float>(flags), 0.0f};
+        pass.bind(gpu.list.Get(), constants, pipeline::gpuHandleOf(pass, 0).ptr, pipeline::gpuHandleOf(pass, 1).ptr);
+        gpu.list->Dispatch((W + 7) / 8, (H + 7) / 8, 1);
+        auto rb = recordRead(gpu, out, outState);
+        if (!gpu.submitAndWait()) return false;
+        const auto raw = mapRead(out, rb.Get());
+        if (raw.size() != size_t(W) * H * 16) return false;
+        result.resize(size_t(W) * H);
+        for (size_t i = 0; i < result.size(); ++i) std::memcpy(&result[i], raw.data() + i * 16, 4);
+        return true;
+    };
+    std::vector<float> off, on;
+    check(run(0u, off) && off == in, tag + ": without its bits every pixel is exactly what went in");
+    check(run(pushDebandFlags(2, false), on), tag + ": medium runs");
+    if (on.size() != in.size()) return;
+    // The ramp, away from the picture's edges and the ramp's own end (16 px, the medium reach and more): how far each
+    // column's mean is from the true ramp, before and after; and the largest jump from one column mean to the next.
+    double errIn = 0, errOut = 0, jumpIn = 0, jumpOut = 0;
+    int n = 0;
+    bool finite = true, inRange = true;
+    for (uint32_t y = 16; y < H - 16; ++y)
+        for (uint32_t x = 16; x < 384 - 16; ++x) {
+            const size_t i = size_t(y) * W + x;
+            finite = finite && std::isfinite(on[i]);
+            inRange = inRange && on[i] > 99.0f / 255.0f && on[i] < 125.0f / 255.0f;
+        }
+    for (uint32_t x = 16; x < 384 - 16; ++x) {
+        double a = 0, b = 0;
+        for (uint32_t y = 16; y < H - 16; ++y) { a += in[size_t(y) * W + x]; b += on[size_t(y) * W + x]; }
+        errIn += std::fabs(a / (H - 32) - truth(x)); errOut += std::fabs(b / (H - 32) - truth(x)); ++n;
+    }
+    for (uint32_t x = 17; x < 384 - 16; ++x) {
+        double a = 0, b = 0, c = 0, d = 0;
+        for (uint32_t y = 16; y < H - 16; ++y) { a += in[size_t(y) * W + x]; b += in[size_t(y) * W + x - 1]; c += on[size_t(y) * W + x]; d += on[size_t(y) * W + x - 1]; }
+        jumpIn = std::max(jumpIn, std::fabs(a - b) / (H - 32)); jumpOut = std::max(jumpOut, std::fabs(c - d) / (H - 32));
+    }
+    std::printf("    deband: column means from the true ramp %.3f -> %.3f of a step; largest column step %.3f -> %.3f of a step\n",
+                errIn / n * 255.0, errOut / n * 255.0, jumpIn * 255.0, jumpOut * 255.0);
+    check(finite && inRange, tag + ": the smoothed ramp stays within its own range");
+    check(errOut < errIn * 0.5, tag + ": the ramp lies closer to the true ramp than its bands did");
+    check(jumpOut < jumpIn * 0.5, tag + ": the steps between bands are less than half as high");
+    bool edge = true;
+    for (uint32_t y = 0; y < H; ++y)
+        for (uint32_t x = 445; x < 451; ++x) edge = edge && on[size_t(y) * W + x] == in[size_t(y) * W + x];
+    check(edge, tag + ": the hard edge and the pixels beside it are untouched");
+    std::vector<float> strong;
+    check(run(pushDebandFlags(3, false), strong) && strong.size() == in.size(), tag + ": strong runs");
     check(!gpu.debugErrors(), tag + ": no D3D12 debug errors");
 }
 
@@ -2572,6 +2751,8 @@ int main() {
     testStreamOverlay(gpu, false);
     testStreamOverlay(gpu, true);
     testCanvasConvert(gpu);
+    testColourVision(gpu);
+    testDeband(gpu);
     testLiveLayers(gpu, false);
     testLiveLayers(gpu, true);
     testLabelScale();

@@ -453,6 +453,40 @@ VPage {
                                 onPicked: id => veyra.setPreference("pushLatencySize", Number(id))
                             }
                         }
+                        // PushFPS 4.9: colour vision assist (engine/PushColourVision.h; the present shader). What is shown only.
+                        VRow {
+                            id: colourVisionRow
+                            objectName: "set-colour-vision-row"
+                            readonly property int mode: Math.max(0, Math.min(3, Number(veyra.preferences.pushColourVision || 0)))
+                            label: qsTr("色觉辅助")
+                            help: qsTr("为分不清某些颜色的玩家调整画面：把你的眼睛分辨不出的颜色差别，移到你看得出的地方。分不清红和绿时选「红色弱」或「绿色弱」，分不清蓝和黄时选「蓝色弱」。灰色和人人看起来都一样的颜色保持不变。只改变你看到的画面：录制、直播和虚拟摄像头保持原来的颜色。")
+                            hint: colourVisionRow.mode === 0 ? qsTr("帮助分不清红绿或蓝黄的眼睛看出颜色的差别")
+                                : qsTr("只改变你看到的画面，录制和直播保持原来的颜色")
+                            hintBelow: true
+                            VSeg {
+                                objectName: "set-colour-vision"
+                                options: [{ id: "0", label: qsTr("关") }, { id: "1", label: qsTr("红色弱") }, { id: "2", label: qsTr("绿色弱") }, { id: "3", label: qsTr("蓝色弱") }]
+                                current: String(colourVisionRow.mode)
+                                onPicked: id => veyra.setPreference("pushColourVision", Number(id))
+                            }
+                        }
+                        VRow {
+                            objectName: "set-colour-vision-strength-row"
+                            visible: colourVisionRow.mode > 0
+                            readonly property int strength: Math.max(25, Math.min(100, Number(veyra.preferences.pushColourVisionStrength || 100)))
+                            label: qsTr("色觉辅助强度")
+                            hint: qsTr("%1%").arg(strength)
+                            VSlider {
+                                objectName: "set-colour-vision-strength"
+                                implicitWidth: 180
+                                from: 25; to: 100; stepSize: 5
+                                valueFromModel: true
+                                value: Number(veyra.preferences.pushColourVisionStrength || 100)
+                                resettable: true; defaultValue: 100
+                                live: false
+                                onMoved: v => veyra.setPreference("pushColourVisionStrength", Math.round(v))
+                            }
+                        }
                         VRow {
                             label: qsTr("滑块键盘微调")
                             hint: qsTr("点一下滑块后用 ← → 调整，每次的幅度；Esc 或单击画面交还方向键给快进快退")
@@ -621,6 +655,23 @@ VPage {
                                 objectName: "set-sharp-scaling"
                                 checked: veyra.preferences.pushSharpScaling !== false
                                 onToggled: checked => veyra.setPreference("pushSharpScaling", checked)
+                            }
+                        }
+                        // PushFPS 4.9: band smoothing for compressed pictures (engine/PushDeband.h; the present shader).
+                        VRow {
+                            id: debandRow
+                            objectName: "set-deband-row"
+                            readonly property int choice: Math.max(0, Math.min(3, Number(veyra.preferences.pushDeband || 0)))
+                            label: qsTr("去色带")
+                            help: qsTr("压缩过的画面（采集卡的 MJPEG、PS5 远程游玩、Xbox 串流）会把天空、暗处和雾气里平缓的渐变变成一级一级的色带。开启后，周围都只差一级的像素会被抹平，并加入极细的颗粒；边缘、纹理和文字保持原样。只影响你看到的画面，录制和直播不变。强度越高，能抹平的色带越宽。")
+                            hint: debandRow.choice === 0 ? qsTr("抹平压缩画面在天空和暗处的一级级色带")
+                                : qsTr("只影响你看到的画面，录制和直播不变")
+                            hintBelow: true
+                            VSeg {
+                                objectName: "set-deband"
+                                options: [{ id: "0", label: qsTr("关") }, { id: "1", label: qsTr("轻") }, { id: "2", label: qsTr("中") }, { id: "3", label: qsTr("强") }]
+                                current: String(debandRow.choice)
+                                onPicked: id => veyra.setPreference("pushDeband", Number(id))
                             }
                         }
                         // PushFPS: the measurement clock drawn into the picture (engine/PushMeasureClock.h).

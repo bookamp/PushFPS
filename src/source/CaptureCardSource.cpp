@@ -621,21 +621,25 @@ std::wstring pinName(IPin* pin){
 }
 // Some filters expose more than one audio capture pin (e.g. AVerMedia GC573
 // lists a stereo-only "Audio Mixer" pin before an 8-channel "Audio" pin).
-// Keep the earliest pin unless a later one offers more channels.
-void keepWidestAudioPin(ComPtr<IPin>& best,unsigned& bestChannels,const ComPtr<IPin>& candidate){
+// With `widest` keep the earliest pin unless a later one offers more channels; without it the earliest.
+// PushFPS (issue 53): only a capture path that asks for 6 or 8 channels (its audioChannels option) takes the
+// widest pin. Taking it by default (the engine release's rule, in 4.8.0) left GC573 users with a stereo device
+// without the centre channel, the voices, and 4.7.1, which took the card's own stereo mixer, had them.
+void keepWidestAudioPin(ComPtr<IPin>& best,unsigned& bestChannels,const ComPtr<IPin>& candidate,bool widest=true){
+    if(!widest){if(!best)best=candidate;return;}
     const unsigned channels=maxAudioChannels(candidate.Get());
     if(!best||channels>bestChannels){best=candidate;bestChannels=channels;}
 }
-HRESULT findAudioOutputPin(IBaseFilter* filter,ComPtr<IPin>& result){
+HRESULT findAudioOutputPin(IBaseFilter* filter,ComPtr<IPin>& result,bool widest=false){
     result.Reset();if(!filter)return E_POINTER;ComPtr<IEnumPins> pins;HRESULT hr=safeEnumPins(filter,pins);if(FAILED(hr)||!pins)return FAILED(hr)?hr:E_FAIL;
     ComPtr<IPin> fallback,capture;unsigned fallbackChannels=0,captureChannels=0;
     for(;;){ComPtr<IPin> pin;hr=safeNextPin(pins.Get(),pin);if(hr!=S_OK||!pin)break;if(!audioOutputPin(pin.Get()))continue;
-        keepWidestAudioPin(fallback,fallbackChannels,pin);
+        keepWidestAudioPin(fallback,fallbackChannels,pin,widest);
         // Prefer a pin explicitly classified as capture, but accept a driver
         // that omits the category and exposes only an audio output pin.
         ComPtr<IKsPropertySet> properties;if(SUCCEEDED(safePinQueryInterface(pin.Get(),properties))&&properties){GUID category{};DWORD returned=0;
             if(SUCCEEDED(safeKsPropertyGet(properties.Get(),AMPROPSETID_Pin,AMPROPERTY_PIN_CATEGORY,&category,sizeof(category),&returned))&&category==PIN_CATEGORY_CAPTURE)
-                keepWidestAudioPin(capture,captureChannels,pin);}
+                keepWidestAudioPin(capture,captureChannels,pin,widest);}
     }
     if(capture){result=capture;return S_OK;}
     if(fallback){result=fallback;return S_OK;}return VFW_E_NOT_FOUND;
@@ -686,17 +690,18 @@ bool configuration(std::wstring_view path,ComPtr<IGraphBuilder>& g,ComPtr<ICaptu
     if(FAILED(hr)){if(status)*status=hr;return false;}
     return videoConfiguration(g,b,f,c,status);
 }
-HRESULT audioPinFor(ICaptureGraphBuilder2* builder,IBaseFilter* filter,ComPtr<IPin>& pin){
+HRESULT audioPinFor(ICaptureGraphBuilder2* builder,IBaseFilter* filter,ComPtr<IPin>& pin,bool widest){
     if(!builder||!filter)return E_POINTER;
     // FindPin index 0 is only the first audio capture pin; walk all of them.
     ComPtr<IPin> best;unsigned bestChannels=0;
     for(int index=0;index<32;++index){
         ComPtr<IPin> candidate;
         if(FAILED(builder->FindPin(filter,PINDIR_OUTPUT,&PIN_CATEGORY_CAPTURE,&MEDIATYPE_Audio,FALSE,index,&candidate))||!candidate)break;
-        keepWidestAudioPin(best,bestChannels,candidate);
+        keepWidestAudioPin(best,bestChannels,candidate,widest);
+        if(!widest)break;
     }
     if(best){pin=best;return S_OK;}
-    pin.Reset();return findAudioOutputPin(filter,pin);
+    pin.Reset();return findAudioOutputPin(filter,pin,widest);
 }
 using AudioType = std::unique_ptr<AM_MEDIA_TYPE, decltype([](AM_MEDIA_TYPE* type) { freeType(type); })>;
 
@@ -2773,7 +2778,7 @@ bool CaptureCardSource::connectDirectShowAudio(const SourceOpenDesc& desc){
     }
     // GC573 pin 2 carries raw HDMI PCM. The default capture pin is a stereo mixer.
     ComPtr<IPin> audioPin;
-    hr=gc573Lpcm?audioFilter->FindPin(L"2",&audioPin):audioPinFor(p.builder.Get(),audioFilter.Get(),audioPin);
+    hr=gc573Lpcm?audioFilter->FindPin(L"2",&audioPin):audioPinFor(p.builder.Get(),audioFilter.Get(),audioPin,selection.audioChannels>0);
     if(FAILED(hr)&&!selection.audioChannels){
         if(embedded)p.embeddedAudioUnavailable=true;
         log::warn("capture-audio",std::format("audio output pin not found embedded={} hr=0x{:08X}{}",embedded?1:0,uint32_t(hr),
